@@ -1,6 +1,7 @@
 /* Gjør at appen åpner uten nett. Henter alltid nyeste versjon når du er på nett. */
-const CACHE = "treningslogg-v17";
-const FILES = ["./", "./index.html", "./manifest.json", "./icon.png"];
+const CACHE = "treningslogg-v19"; /* Øk tallet hver gang du laster opp nye filer */
+const FILES = ["./", "./index.html", "./style.css", "./manifest.json", "./icon.png",
+  "./oppsett.js", "./program.js", "./logg.js", "./historikk.js", "./lagring.js", "./bibliotek.js", "./start.js"];
 
 self.addEventListener("install", (e) => {
   self.skipWaiting();
