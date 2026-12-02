@@ -11,7 +11,207 @@
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon.png">
 <title>Treningslogg</title>
-<link rel="stylesheet" href="style.css">
+<style>
+/* =====================================================================
+   UTSEENDE – ENDRE HER
+   Farger, skrift og avstander for hele appen. Bytt en fargekode
+   (f.eks. #c2410c) og last opp filen på nytt.
+   ===================================================================== */
+:root {
+  --base: #e8edf3;          /* bakgrunn */
+  --ink: #111827;           /* hovedtekst */
+  --muted: #4b5563;         /* grå hjelpetekst */
+  --accent: #c2410c;        /* knapper og markeringer */
+  --on-accent: #ffffff;     /* tekst på knapper */
+  --ok: #15803d;            /* grønn status */
+  --ok-bg: #dcfce7;
+  --warn: #b45309;          /* gul/oransje status */
+  --warn-bg: #fef3c7;
+  --danger: #b91c1c;        /* slett-knapp */
+  /* fargen på hver økttype */
+  --push: #c2410c; --pull: #2563eb; --legs: #15803d; --cardio: #7c3aed; --other: #0f766e; --rest: #6b7280;
+  /* fargeflekkene i bakgrunnen */
+  --b1: rgba(255,176,122,0.55); --b2: rgba(141,184,255,0.55); --b3: rgba(155,227,180,0.45);
+  /* glasskortene */
+  --glass: rgba(255,255,255,0.60);
+  --glass-border: rgba(255,255,255,0.80);
+  --glass-shadow: 0 10px 30px rgba(23,32,43,0.10), inset 0 1px 0 rgba(255,255,255,0.9);
+  --field: rgba(255,255,255,0.75);
+  --field-border: rgba(17,24,39,0.12);
+  --line: rgba(17,24,39,0.08);
+  --chip: rgba(255,255,255,0.75);
+  --tab-on: rgba(255,255,255,0.85);
+  --tab-off: #3f4a56;
+  --font: -apple-system, "SF Pro Text", system-ui, "Segoe UI", sans-serif;
+  --radius: 22px;           /* hvor runde kortene er */
+  --status-tint: rgba(30,41,59,0.45); /* stripen bak klokka i lys modus */
+  color-scheme: light;
+}
+/* Mørk modus (følger telefonens innstilling) */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --base: #0b0f14; --ink: #f3f4f6; --muted: #a7b0bb; --accent: #fb923c; --on-accent: #1a0d03;
+    --ok: #4ade80; --ok-bg: rgba(74,222,128,0.15); --warn: #fbbf24; --warn-bg: rgba(251,191,36,0.15); --danger: #f87171;
+    --push: #fb923c; --pull: #60a5fa; --legs: #4ade80; --cardio: #a78bfa; --other: #2dd4bf; --rest: #9ca3af;
+    --b1: rgba(255,150,90,0.22); --b2: rgba(110,160,255,0.22); --b3: rgba(110,210,150,0.16);
+    --glass: rgba(28,36,46,0.60); --glass-border: rgba(255,255,255,0.12);
+    --glass-shadow: 0 10px 30px rgba(0,0,0,0.35), inset 0 1px 0 rgba(255,255,255,0.10);
+    --field: rgba(255,255,255,0.07); --field-border: rgba(255,255,255,0.14); --line: rgba(255,255,255,0.10);
+    --chip: rgba(255,255,255,0.08); --tab-on: rgba(255,255,255,0.14); --tab-off: #c2c9d1; --status-tint: rgba(11,15,20,0.35);
+    color-scheme: dark;
+  }
+}
+/* ===================================================================== */
+
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; min-height: 100vh; background: var(--base); color: var(--ink); font-family: var(--font); font-size: 16px; line-height: 1.45; }
+/* Uskarp stripe bak klokka og batteriet. Teksten der er alltid hvit, så stripen er litt mørk også i lys modus. */
+.statusblur { position: fixed; top: 0; left: 0; right: 0; height: env(safe-area-inset-top); z-index: 20; pointer-events: none; background: var(--status-tint); -webkit-backdrop-filter: blur(16px) saturate(160%); backdrop-filter: blur(16px) saturate(160%); }
+.blobs { position: fixed; inset: 0; pointer-events: none; z-index: 0;
+  background: radial-gradient(340px 340px at 5% 4%, var(--b1), transparent 70%), radial-gradient(320px 320px at 105% 45%, var(--b2), transparent 70%), radial-gradient(300px 300px at 15% 92%, var(--b3), transparent 70%); }
+.wrap { position: relative; z-index: 1; max-width: 560px; margin: 0 auto; padding: calc(24px + env(safe-area-inset-top)) 16px calc(100px + env(safe-area-inset-bottom)); display: grid; gap: 14px; }
+h1, h2, h3 { margin: 0; letter-spacing: -0.02em; text-wrap: balance; }
+h1 { font-size: 34px; font-weight: 800; line-height: 1.1; }
+h2 { font-size: 22px; font-weight: 800; }
+h3 { font-size: 17px; font-weight: 700; letter-spacing: -0.01em; }
+p { margin: 0; }
+.sub { color: var(--muted); font-size: 15px; margin-top: 2px; }
+.small { font-size: 13px; color: var(--muted); }
+.panel { display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr); }
+.panel[hidden], [hidden] { display: none !important; }
+.glass { background: var(--glass); border: 1px solid var(--glass-border); box-shadow: var(--glass-shadow); -webkit-backdrop-filter: blur(24px) saturate(170%); backdrop-filter: blur(24px) saturate(170%); }
+.card { border-radius: var(--radius); padding: 14px 16px; display: grid; gap: 10px; }
+.tag { font-size: 11px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--c, var(--muted)); }
+.push { --c: var(--push); } .pull { --c: var(--pull); } .legs { --c: var(--legs); } .cardio { --c: var(--cardio); } .other { --c: var(--other); } .rest { --c: var(--rest); }
+.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--c, var(--rest)); flex: none; }
+.tempo-box { display: flex; align-items: baseline; justify-content: space-between; padding: 10px 12px; border-radius: 14px; background: rgba(251,146,60,0.12); border: 1px solid rgba(251,146,60,0.3); }
+.tempo-box .tl { font-size: 14px; font-weight: 600; color: var(--accent); }
+.tempo-box .tv { font-size: 22px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.lopgrid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.lopgrid div { display: grid; padding: 8px 10px; border-radius: 12px; background: var(--field); }
+.lopgrid b { font-size: 17px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.lopgrid span { font-size: 12px; color: var(--muted); }
+.banner { border-radius: 18px; padding: 12px 14px; background: var(--warn-bg); color: var(--ink); font-size: 14px; border: 1px solid rgba(180,83,9,0.25); }
+
+/* Fanelinje */
+.tabbar { position: fixed; z-index: 10; left: 50%; transform: translateX(-50%); bottom: max(10px, calc(env(safe-area-inset-bottom) - 14px)); width: min(528px, calc(100% - 28px)); display: flex; gap: 2px; padding: 5px; border-radius: 30px; }
+.tabbar button { all: unset; flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 7px 0 6px; border-radius: 22px; color: var(--tab-off); cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.tabbar button span { font-size: 10px; font-weight: 600; }
+.tabbar button[aria-selected="true"] { background: var(--tab-on); color: var(--accent); box-shadow: 0 1px 6px rgba(23,32,43,0.12); }
+.tabbar button:focus-visible { outline: 3px solid var(--accent); outline-offset: 1px; }
+
+/* Ukestripe */
+.week { display: flex; gap: 2px; padding: 6px; border-radius: var(--radius); }
+.week button { all: unset; flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 0; border-radius: 16px; cursor: pointer; }
+.week button .d { font-size: 11px; font-weight: 600; color: var(--muted); }
+.week button .w { font-size: 10px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.week button.today { background: var(--tab-on); box-shadow: 0 1px 6px rgba(23,32,43,0.12); }
+.week button:focus-visible { outline: 3px solid var(--accent); }
+
+/* Øktkort */
+details.session { border-radius: var(--radius); overflow: hidden; }
+details.session > summary { list-style: none; display: flex; align-items: center; gap: 12px; padding: 12px 14px; cursor: pointer; }
+details.session > summary::-webkit-details-marker { display: none; }
+.bar { width: 10px; height: 36px; border-radius: 6px; background: var(--c); flex: none; }
+.sum-txt { flex: 1; min-width: 0; display: grid; }
+.sum-txt strong { font-size: 17px; }
+.chev { transition: transform .2s; color: var(--muted); flex: none; }
+details[open] .chev { transform: rotate(90deg); }
+.session-body { padding: 0 16px 16px; display: grid; gap: 8px; }
+.ex-row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 4px 10px; padding: 8px 0; border-top: 1px solid var(--line); font-size: 15px; align-items: baseline; }
+.ex-row .sr { font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ex-row .kg { color: var(--muted); white-space: nowrap; text-align: right; }
+.ex-row .last { grid-column: 1 / -1; font-size: 12px; color: var(--muted); }
+.note { font-size: 13px; color: var(--muted); }
+
+/* Skjema */
+label { display: grid; gap: 4px; font-size: 13px; font-weight: 600; color: var(--muted); min-width: 0; }
+input, select, textarea, button { font: inherit; color: var(--ink); }
+input[type="text"], input[type="password"], input[type="date"], select, textarea { width: 100%; min-width: 0; padding: 11px 12px; border-radius: 14px; border: 1px solid var(--field-border); background: var(--field); font-size: 16px; font-weight: 500; }
+input[type="date"] { -webkit-appearance: none; appearance: none; display: block; min-height: 46px; text-align: left; }
+select { -webkit-appearance: none; appearance: none; background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50%), linear-gradient(135deg, var(--muted) 50%, transparent 50%); background-position: calc(100% - 18px) 50%, calc(100% - 13px) 50%; background-size: 5px 5px; background-repeat: no-repeat; padding-right: 32px; }
+textarea { min-height: 70px; resize: vertical; }
+input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-visible, a:focus-visible { outline: 3px solid var(--accent); outline-offset: 1px; }
+.row2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.ex-fields { display: grid; gap: 12px; }
+.ex-fields label { font-size: 15px; color: var(--ink); }
+.lastx { font-size: 12px; font-weight: 500; color: var(--muted); }
+.merke { display: inline-block; font-size: 11px; font-weight: 700; color: #1a0d03; background: #fdba74; padding: 1px 8px; border-radius: 999px; margin-left: 6px; vertical-align: 1px; }
+.ex-row .neste { grid-column: 1 / -1; font-size: 12px; color: var(--ink); }
+.pe-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.pe-head h1 { font-size: 22px; }
+.pe-link { all: unset; cursor: pointer; font-size: 16px; font-weight: 600; color: var(--accent); padding: 6px 2px; }
+.pe-link.strong { font-weight: 800; }
+.pe-day { display: grid; grid-template-columns: 78px minmax(0, 1fr); gap: 10px; align-items: center; font-size: 15px; font-weight: 600; color: var(--ink); }
+.pe-row { all: unset; box-sizing: border-box; cursor: pointer; display: flex; align-items: center; gap: 10px; padding: 11px 0; border-top: 1px solid var(--line); width: 100%; }
+.pe-row strong { flex: 1; font-size: 16px; }
+.pe-ex { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; padding: 12px 0; border-top: 1px solid var(--line); }
+.pe-ex .flds { display: grid; gap: 6px; min-width: 0; }
+.pe-ex .acts { display: flex; flex-direction: column; gap: 4px; }
+.pe-ex .acts button { all: unset; cursor: pointer; width: 34px; height: 30px; display: flex; align-items: center; justify-content: center; border-radius: 10px; background: var(--field); border: 1px solid var(--field-border); font-size: 15px; }
+.pe-ex .acts button.del { color: var(--danger); }
+.pe-ex input, .pe-ex select { padding: 8px 10px; font-size: 15px; border-radius: 12px; }
+.edit-btn { all: unset; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px; border-radius: 999px; font-size: 14px; font-weight: 600; background: var(--chip); border: 1px solid var(--glass-border); }
+.annet-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr) auto; gap: 8px; align-items: end; padding-bottom: 12px; border-bottom: 1px dashed var(--line); }
+@media (max-width: 460px) { .annet-row { grid-template-columns: minmax(0, 1fr) auto; } .annet-row .sett { grid-column: 1 / -1; grid-row: 2; } }
+.btn { all: unset; box-sizing: border-box; text-align: center; padding: 14px 18px; border-radius: 18px; background: var(--accent); color: var(--on-accent); font-weight: 700; font-size: 17px; cursor: pointer; }
+.btn-soft { all: unset; box-sizing: border-box; text-align: center; padding: 11px 12px; border-radius: 14px; font-size: 14px; font-weight: 600; cursor: pointer; background: var(--field); border: 1px solid var(--field-border); }
+.btn[disabled], .btn-soft[disabled] { opacity: 0.5; cursor: not-allowed; }
+.btn-ghost { all: unset; padding: 6px 10px; border-radius: 10px; font-size: 13px; color: var(--muted); border: 1px solid var(--line); cursor: pointer; }
+.btn-ghost.confirm, .btn-soft.confirm { background: var(--danger); color: #fff; border-color: var(--danger); }
+.btn:focus-visible, .btn-soft:focus-visible, .btn-ghost:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.btns2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.status { font-size: 13px; color: var(--muted); }
+.status:empty { display: none; }
+.seg { display: flex; gap: 2px; padding: 3px; border-radius: 14px; background: rgba(127,127,127,0.12); }
+.seg button { all: unset; flex: 1; text-align: center; padding: 8px 0; border-radius: 12px; font-size: 14px; font-weight: 600; color: var(--muted); cursor: pointer; }
+.seg button[aria-selected="true"] { background: var(--tab-on); color: var(--ink); box-shadow: 0 1px 6px rgba(23,32,43,0.12); }
+.toggle { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 15px; font-weight: 500; color: var(--ink); }
+.toggle input { width: 24px; height: 24px; accent-color: var(--accent); flex: none; }
+
+/* Sikkerhetskopi-kort */
+.backup-head { display: flex; align-items: center; gap: 12px; }
+.backup-ico { width: 38px; height: 38px; border-radius: 12px; display: flex; align-items: center; justify-content: center; flex: none; background: var(--ok-bg); color: var(--ok); }
+.backup-ico.warn { background: var(--warn-bg); color: var(--warn); }
+.backup-txt { display: grid; min-width: 0; }
+.backup-txt strong { font-size: 16px; }
+.brows { display: grid; gap: 6px; padding: 2px 0; }
+.brow { display: flex; align-items: center; gap: 10px; font-size: 14px; }
+.brow .bdot { width: 10px; height: 10px; border-radius: 50%; flex: none; background: var(--rest); }
+.brow .bdot.ok { background: var(--ok); } .brow .bdot.warn { background: var(--warn); }
+.brow strong { flex: none; min-width: 92px; }
+.brow span { color: var(--muted); min-width: 0; }
+
+/* Historikk */
+.tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.tile { border-radius: 20px; padding: 12px; display: grid; gap: 2px; }
+.tile .v { font-size: 22px; font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1.15; overflow-wrap: anywhere; }
+.tile .l { font-size: 12px; color: var(--muted); }
+.filterbar { display: flex; gap: 8px; align-items: center; min-width: 0; }
+.chips-scroll { min-width: 0; display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding: 2px 0; }
+.chips-scroll::-webkit-scrollbar { display: none; }
+.fchip { all: unset; flex: none; padding: 7px 13px; border-radius: 999px; font-size: 14px; font-weight: 600; cursor: pointer; background: var(--chip); border: 1px solid var(--glass-border); }
+.fchip[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); border-color: transparent; }
+.entry { border-radius: var(--radius); padding: 12px 14px; display: grid; gap: 6px; }
+.entry-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.entry-head strong { flex: 1; font-size: 16px; min-width: 0; }
+.entry ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 3px; font-size: 14px; }
+.entry li span { color: var(--muted); }
+.entry .n2 { font-size: 13px; color: var(--muted); white-space: pre-line; }
+
+/* Bibliotek */
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px; border-radius: 999px; font-size: 14px; background: var(--chip); border: 1px solid var(--glass-border); }
+.chip button { all: unset; color: var(--muted); cursor: pointer; font-size: 18px; line-height: 1; padding: 0 4px; }
+.chip.suggest { all: unset; display: inline-flex; padding: 7px 12px; border-radius: 999px; font-size: 14px; cursor: pointer; border: 1px dashed var(--field-border); }
+
+/* Tekstsider */
+.ktiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.prose { display: grid; gap: 8px; }
+.prose ul, .prose ol { margin: 0; padding-left: 1.2em; display: grid; gap: 4px; }
+.prose p, .prose li { font-size: 15px; }
+</style>
 </head>
 <body>
 <div class="statusblur" aria-hidden="true"></div>
@@ -158,6 +358,42 @@
       </ol>
       <p class="small">Etter at en snarvei har kjørt, trykker du på tilbake-pilen øverst til venstre for å komme tilbake til appen.</p>
     </div>
+    <details class="session glass" id="gh-details">
+      <summary><span class="sum-txt"><strong>Valgfritt: synk med GitHub</strong><span class="small">En ekstra kopi utenfor iCloud. Trengs ikke.</span></span><svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary>
+      <div class="session-body">
+    <div class="card">
+      <h3>Synk med GitHub</h3>
+      <div id="gh-off" class="panel" style="gap:10px">
+        <p class="small">Lagrer hver økt automatisk i et privat GitHub-repo. Etter en ny installasjon eller på ny telefon kobler du til igjen, så henter appen hele loggen derfra.</p>
+        <label for="gh-owner">GitHub-brukernavn<input type="text" id="gh-owner" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"></label>
+        <label for="gh-repo">Privat repo<input type="text" id="gh-repo" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" value="trening-data"></label>
+        <label for="gh-token">Tilgangsnøkkel<input type="password" id="gh-token" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="github_pat_…"></label>
+        <button type="button" class="btn" id="gh-connect">Koble til</button>
+      </div>
+      <div id="gh-on" class="panel" style="gap:10px" hidden>
+        <p class="small" id="gh-info"></p>
+        <div class="btns2">
+          <button type="button" class="btn-soft" id="gh-sync">Synk nå</button>
+          <button type="button" class="btn-soft" id="gh-disc">Koble fra</button>
+        </div>
+      </div>
+      <p class="status" id="gh-status" role="status"></p>
+    </div>
+
+    <div class="card prose" id="gh-guide">
+      <h3>Slik setter du opp GitHub-synk</h3>
+      <ol>
+        <li>På github.com: trykk <strong>+</strong> › <strong>New repository</strong>. Kall det <strong>trening-data</strong>, velg <strong>Private</strong>, huk av for <strong>Add a README</strong> og trykk <strong>Create repository</strong>.</li>
+        <li>Trykk profilbildet › <strong>Settings</strong> › <strong>Developer settings</strong> › <strong>Personal access tokens</strong> › <strong>Fine-grained tokens</strong> › <strong>Generate new token</strong>.</li>
+        <li>Navn: <strong>Treningslogg</strong>. Expiration: velg lengst mulig. Repository access: <strong>Only select repositories</strong> › <strong>trening-data</strong>.</li>
+        <li>Under <strong>Permissions</strong> › <strong>Repository permissions</strong>: sett <strong>Contents</strong> til <strong>Read and write</strong>.</li>
+        <li>Trykk <strong>Generate token</strong>, kopier nøkkelen (den vises bare én gang) og lim den inn over.</li>
+      </ol>
+      <p class="small">Nøkkelen lagres bare på denne telefonen. Lagre den gjerne i Passord-appen, så har du den hvis du må koble til igjen.</p>
+    </div>
+
+      </div>
+    </details>
 
   </div>
 
@@ -180,12 +416,1332 @@
   <button type="button" role="tab" data-go="annet" aria-selected="false" aria-controls="tab-annet"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="18" cy="12" r="1.3"/></svg><span>Annet</span></button>
 </nav>
 
-<script src="js/oppsett.js"></script>
-<script src="js/program.js"></script>
-<script src="js/logg.js"></script>
-<script src="js/historikk.js"></script>
-<script src="js/lagring.js"></script>
-<script src="js/bibliotek.js"></script>
-<script src="js/start.js"></script>
+<script>
+"use strict";
+/* =====================================================================
+   STARTPROGRAMMET
+   Brukes bare første gang appen åpnes. Etterpå redigerer du programmet
+   i appen (Program › Rediger), og det lagres på telefonen og i iCloud-filen.
+   Hver øvelse er [navn, sett × reps, startvekt, merkelapp].
+   ===================================================================== */
+let PLAN = {
+  "push": { navn: "Push", type: "push", tag: "Bryst, skuldre og triceps", ovelser: [
+    ["Benkpress", "3 × 6–8", ""], ["Skulderpress", "3 × 8–10", ""], ["Sidehev", "3 × 12–15", ""], ["Triceps pushdown", "3 × 10–12", ""]] },
+  "pull": { navn: "Pull", type: "pull", tag: "Rygg og biceps", ovelser: [
+    ["Nedtrekk", "3 × 8–10", ""], ["Roing", "3 × 8–10", ""], ["Face pulls", "3 × 12–15", ""], ["Bicepscurl", "3 × 10–12", ""]] },
+  "bein": { navn: "Bein", type: "legs", tag: "Bein og sete", ovelser: [
+    ["Knebøy", "3 × 6–8", ""], ["Rumensk markløft", "3 × 8–10", ""], ["Leg press", "3 × 10–12", ""], ["Tåhev", "3 × 12–15", ""]] },
+  "loping": { navn: "Løping", type: "cardio", tag: "Inne eller ute", ovelser: [] },
+  /* Gammel økttype. Gamle cardio-økter gjøres automatisk om til Løping. */
+  "cardio": { navn: "Cardio", type: "cardio", tag: "", hidden: true, ovelser: [["Aktivitet", "", ""], ["Tid eller distanse", "", ""]] },
+  "annet": { navn: "Annet", type: "other", tag: "Fra øvelsesbiblioteket", ovelser: [] }
+};
+let ORDER = ["push", "pull", "bein", "loping"];
+/* Uka, mandag først. key = økta den dagen, null = hvile */
+let WEEK = [
+  { d: "Man", key: "push", w: "Push" }, { d: "Tir", key: null, w: "Hvile" }, { d: "Ons", key: "pull", w: "Pull" },
+  { d: "Tor", key: null, w: "Hvile" }, { d: "Fre", key: "bein", w: "Bein" }, { d: "Lør", key: "loping", w: "Løping" }, { d: "Søn", key: null, w: "Hvile" }
+];
+const SUGGEST = ["Markløft", "Knebøy", "Rumensk markløft", "Utfall", "Pull-ups", "Dips", "Kettlebell swing", "Farmers walk", "Push-ups", "Planke", "Arnold press", "Kabelflyes", "Goblet squat", "Step-ups"];
+const CARDIO_FIELDS = /^(Aktivitet|Tid eller distanse|Tid|Distanse|Tempo)$/;
+const CSV_HEAD = ["ID", "Dato", "Økt", "Navn på økt", "Sted", "Øvelse", "Sett", "Notat", "Lagret"];
+const XLSX_URL = "https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js";
+/* ===================================================================== */
+
+/* ---------- Hjelpere ---------- */
+const $ = (id) => document.getElementById(id);
+function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+function iso(d) { return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
+function todayISO() { return iso(new Date()); }
+function parseISO(s) { const p = String(s || "").split("-"); return new Date(+p[0], +p[1] - 1, +p[2]); }
+function weekIdx(d) { return (d.getDay() + 6) % 7; }
+function fmtDate(s) { if (!/^\d{4}-\d{2}-\d{2}$/.test(String(s))) return s || ""; return parseISO(s).toLocaleDateString("nb-NO", { weekday: "short", day: "numeric", month: "short" }); }
+function fmtWhen(s) {
+  if (!s) return "";
+  const d = new Date(s); if (isNaN(d)) return "";
+  const t = d.toLocaleTimeString("nb-NO", { hour: "2-digit", minute: "2-digit" });
+  return iso(d) === todayISO() ? "i dag " + t : d.toLocaleDateString("nb-NO", { day: "numeric", month: "short" }) + " " + t;
+}
+function planOf(key) { return PLAN[key] || { navn: key || "", type: "other", ovelser: [] }; }
+function entryTitle(e) { if (e.okt === "loping") return "Løping" + (e.tittel ? " · " + e.tittel : ""); return (e.okt === "annet" && e.tittel) ? "Annet · " + e.tittel : planOf(e.okt).navn; }
+/* ---------- Løping: tid, distanse og tempo ---------- */
+function parseTid(s) {
+  s = String(s || "").trim().replace(/[.,]/g, ":"); if (!s) return null;
+  const p = s.split(":").map((x) => x.trim()); if (p.some((x) => !/^\d+$/.test(x))) return null;
+  let sec = 0;
+  if (p.length === 1) sec = +p[0] * 60; else if (p.length === 2) sec = +p[0] * 60 + +p[1]; else if (p.length === 3) sec = +p[0] * 3600 + +p[1] * 60 + +p[2]; else return null;
+  return sec > 0 ? sec : null;
+}
+function parseKm(s) { const m = String(s || "").replace(",", ".").match(/\d+(\.\d+)?/); const v = m ? parseFloat(m[0]) : NaN; return v > 0 ? v : null; }
+function fmtTid(sec) { sec = Math.round(sec); const h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), s2 = sec % 60; return (h ? h + ":" + String(m).padStart(2, "0") : m) + ":" + String(s2).padStart(2, "0"); }
+function fmtKm(km) { return (Number.isInteger(km) ? String(km) : km.toFixed(2).replace(".", ",")) + " km"; }
+function tempoTxt(sec, km) { return fmtTid(sec / km) + " min/km"; }
+/* Merkelapper: komma eller · deler dem i flere lapper */
+function addMerker(parent, txt) { String(txt || "").split(/\s*[,·]\s*/).filter(Boolean).forEach((m) => parent.appendChild(el("span", "merke", m))); }
+function lopData(e) { const g = (n) => ((e.ovelser || []).find((o) => o && o.navn === n) || {}).sett || ""; return { tid: g("Tid"), km: g("Distanse"), tempo: g("Tempo") }; }
+function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
+function say(elm, text) { elm.textContent = text || ""; }
+function plural(n, en, fl) { return n + " " + (n === 1 ? en : fl); }
+function hash(s) { let h = 5381; for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0; return (h >>> 0).toString(36); }
+function chevron() {
+  const s = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  s.setAttribute("width", "18"); s.setAttribute("height", "18"); s.setAttribute("viewBox", "0 0 24 24"); s.setAttribute("fill", "none");
+  s.setAttribute("stroke", "currentColor"); s.setAttribute("stroke-width", "2"); s.setAttribute("stroke-linecap", "round"); s.setAttribute("aria-hidden", "true"); s.setAttribute("class", "chev");
+  const p = document.createElementNS("http://www.w3.org/2000/svg", "path"); p.setAttribute("d", "M9 6l6 6-6 6"); s.appendChild(p); return s;
+}
+function icon(path) {
+  const s = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  s.setAttribute("width", "20"); s.setAttribute("height", "20"); s.setAttribute("viewBox", "0 0 24 24"); s.setAttribute("fill", "none");
+  s.setAttribute("stroke", "currentColor"); s.setAttribute("stroke-width", "2"); s.setAttribute("stroke-linecap", "round"); s.setAttribute("stroke-linejoin", "round"); s.setAttribute("aria-hidden", "true");
+  path.forEach((d) => { const p = document.createElementNS("http://www.w3.org/2000/svg", "path"); p.setAttribute("d", d); s.appendChild(p); });
+  return s;
+}
+const ICON_OK = ["M12 3l7 3v6c0 4-3 7.5-7 9-4-1.5-7-5-7-9V6z", "M9 12l2 2 4-4"];
+const ICON_WARN = ["M12 3l7 3v6c0 4-3 7.5-7 9-4-1.5-7-5-7-9V6z", "M12 8v5", "M12 16.5v.01"];
+const loadedScripts = {};
+function loadScript(src) {
+  if (!loadedScripts[src]) loadedScripts[src] = new Promise((res, rej) => {
+    const s = document.createElement("script"); s.src = src; s.onload = res;
+    s.onerror = () => { delete loadedScripts[src]; rej(new Error("load")); }; document.head.appendChild(s);
+  });
+  return loadedScripts[src];
+}
+
+/* ---------- Lagring i appen (IndexedDB) ---------- */
+let idb = null;
+function openDb() {
+  return new Promise((res, rej) => {
+    const r = indexedDB.open("treningslogg", 1);
+    r.onupgradeneeded = () => {
+      const d = r.result;
+      if (!d.objectStoreNames.contains("okter")) d.createObjectStore("okter", { keyPath: "id" });
+      if (!d.objectStoreNames.contains("kv")) d.createObjectStore("kv");
+    };
+    r.onsuccess = () => res(r.result);
+    r.onerror = () => rej(r.error);
+  });
+}
+function run(store, mode, fn) {
+  return new Promise((res, rej) => {
+    const t = idb.transaction(store, mode), out = fn(t.objectStore(store));
+    t.oncomplete = () => res(out ? out.result : undefined);
+    t.onerror = () => rej(t.error); t.onabort = () => rej(t.error);
+  });
+}
+const dbAll = () => run("okter", "readonly", (s) => s.getAll());
+const dbPut = (list) => run("okter", "readwrite", (s) => { list.forEach((e) => s.put(e)); });
+const dbDel = (id) => run("okter", "readwrite", (s) => { s.delete(id); });
+const kvGet = (k) => run("kv", "readonly", (s) => s.get(k));
+const kvSet = (k, v) => run("kv", "readwrite", (s) => { s.put(v, k); });
+
+/* ---------- Tilstand ---------- */
+let entries = [], lib = [], pendingDel = [], headerSent = false, lastSent = "";
+let ready = false, saving = false, oktTouched = false, filter = "";
+let annetRows = [{ navn: "", sett: "" }], annetTittel = "";
+const settings = { snarvei: "Treningslogg", hent: "Treningslogg hent", auto: true };
+try { const s = JSON.parse(localStorage.getItem("tl-innst") || "{}"); if (typeof s.snarvei === "string") settings.snarvei = s.snarvei; if (typeof s.hent === "string") settings.hent = s.hent; if (typeof s.auto === "boolean") settings.auto = s.auto; } catch (e) {}
+function saveSettings() { try { localStorage.setItem("tl-innst", JSON.stringify(settings)); } catch (e) {} }
+
+function sortEntries() { entries.sort((a, b) => a.date !== b.date ? (a.date < b.date ? 1 : -1) : (a.opprettet < b.opprettet ? 1 : -1)); }
+/* Finner siste gang en øvelse ble logget. Med okt: bare i den økta. */
+function lastFor(navn, okt) {
+  for (const e of entries) {
+    if (okt && e.okt !== okt) continue;
+    for (const o of (e.ovelser || [])) if (o && o.navn === navn && o.sett) return { sett: o.sett, e };
+  }
+  return null;
+}
+function lastSettFor(navn, okt) {
+  for (const e of entries) {
+    if (okt && e.okt !== okt) continue;
+    for (const o of (e.ovelser || [])) if (o && o.navn === navn && o.sett) return o.sett;
+  }
+  return "";
+}
+
+/* ---------- Faner ---------- */
+const TABS = ["program", "progedit", "logg", "historikk", "ovelser", "annet"];
+let current = null; const scrollPos = {};
+function showTab(name) {
+  if (!TABS.includes(name)) name = "program";
+  if (current && current !== name) scrollPos[current] = window.scrollY;
+  TABS.forEach((t) => { $("tab-" + t).hidden = t !== name; });
+  const sel = name === "progedit" ? "program" : name;
+  document.querySelectorAll(".tabbar button").forEach((b) => b.setAttribute("aria-selected", b.dataset.go === sel ? "true" : "false"));
+  if (name === "progedit" && !editProg) startProgEdit();
+  if (current !== name) window.scrollTo(0, scrollPos[name] || 0);
+  current = name;
+  try { localStorage.setItem("tl-fane", name); } catch (e) {}
+}
+document.querySelectorAll(".tabbar button").forEach((b) => b.addEventListener("click", () => {
+  if (b.dataset.go === current) { window.scrollTo({ top: 0, behavior: "smooth" }); return; }
+  if (location.hash !== "#" + b.dataset.go) location.hash = b.dataset.go; else showTab(b.dataset.go);
+}));
+window.addEventListener("hashchange", () => showTab(location.hash.slice(1)));
+function goTab(name) { if (location.hash !== "#" + name) location.hash = name; else showTab(name); }
+
+/* ---------- Program ---------- */
+function renderProgram() {
+  const ti = weekIdx(new Date()), week = $("week"); week.textContent = "";
+  WEEK.forEach((w, i) => {
+    const b = el("button"); b.type = "button";
+    if (i === ti) { b.className = "today"; b.setAttribute("aria-current", "date"); }
+    b.appendChild(el("span", "d", w.d)); b.appendChild(el("span", "dot " + (w.key ? planOf(w.key).type : "rest"))); b.appendChild(el("span", "w", w.w));
+    b.setAttribute("aria-label", w.d + ": " + (w.key === "annet" ? (w.tittel || "Annet") : w.w));
+    b.addEventListener("click", () => { const t = w.key && $("ses-" + w.key); if (t) { t.open = true; t.scrollIntoView({ behavior: "smooth", block: "start" }); } });
+    week.appendChild(b);
+  });
+  const todayKey = WEEK[ti].key;
+  const todayTitle = todayKey === "annet" ? (WEEK[ti].tittel || "Annet") : todayKey ? planOf(todayKey).navn : "hviledag";
+  $("program-sub").textContent = "I dag: " + todayTitle;
+  const box = $("sessions"), open = {};
+  box.querySelectorAll("details").forEach((d) => { open[d.id] = d.open; });
+  box.textContent = "";
+  if (todayKey === "annet") {
+    const c = el("div", "card glass other");
+    c.appendChild(el("span", "tag", "I dag")); c.appendChild(el("h2", null, todayTitle));
+    c.appendChild(el("p", "note", "Logg den under «Annet» med øvelser fra biblioteket."));
+    box.appendChild(c);
+  }
+  ORDER.forEach((key) => {
+    const p = planOf(key), d = el("details", "session glass " + p.type); d.id = "ses-" + key;
+    d.open = (d.id in open) ? open[d.id] : key === todayKey;
+    const s = el("summary"); s.appendChild(el("span", "bar"));
+    const t = el("span", "sum-txt"); t.appendChild(el("strong", null, p.navn));
+    t.appendChild(el("span", "small", (key === todayKey ? "I dag · " : "") + p.tag + (key === "loping" ? "" : " · " + p.ovelser.length + " øvelser")));
+    s.appendChild(t); s.appendChild(chevron()); d.appendChild(s);
+    const body = el("div", "session-body");
+    if (key === "loping") {
+      body.appendChild(el("p", "note", "Løping inne eller ute. Logg tid og distanse, så regner appen ut tempoet."));
+      const lastRun = entries.find((e) => e.okt === "loping");
+      if (lastRun) { const d = lopData(lastRun); body.appendChild(el("p", "note", "Sist: " + [lastRun.tittel, d.tid, d.km, d.tempo].filter(Boolean).join(" · "))); }
+    }
+    else {
+      p.ovelser.forEach((o) => {
+        const r = el("div", "ex-row");
+        const nm = el("span", null, o[0]); addMerker(nm, o[3]);
+        r.appendChild(nm); r.appendChild(el("span", "sr", o[1])); r.appendChild(el("span", "kg", ""));
+        const hit = lastFor(o[0], key) || lastFor(o[0]);
+        if (hit) {
+          const fra = fmtDate(hit.e.date) + (hit.e.okt !== key ? ", " + entryTitle(hit.e) : "");
+          r.appendChild(el("span", "last", "Sist (" + fra + "): " + hit.sett));
+          const nx = anbefaling(o[1], hit.sett); if (nx) r.appendChild(el("span", "neste", "Neste: " + nx));
+        } else if (o[2]) r.appendChild(el("span", "last", "Ingen logg ennå · startvekt " + o[2]));
+        body.appendChild(r);
+      });
+    }
+    d.appendChild(body); box.appendChild(d);
+  });
+}
+
+/* ---------- Logg ---------- */
+const form = $("log-form"), fDate = $("f-date"), fOkt = $("f-okt"), fNote = $("f-note"), fSted = $("f-sted");
+const fSave = $("f-save"), fStatus = $("f-status"), exBox = $("ex-fields");
+function buildOktOptions() {
+  const cur = fOkt.value; fOkt.textContent = "";
+  ORDER.concat(["annet"]).forEach((k) => { if (!PLAN[k] || PLAN[k].hidden) return; const o = el("option", null, PLAN[k].navn); o.value = k; fOkt.appendChild(o); });
+  if (cur && PLAN[cur] && !PLAN[cur].hidden) fOkt.value = cur;
+}
+buildOktOptions();
+function defaultKey(s) { return WEEK[weekIdx(parseISO(s))].key || "loping"; }
+let lopInne = true;
+function renderLoping() {
+  const old = {}; exBox.querySelectorAll("input[data-navn]").forEach((i) => { old[i.dataset.navn] = i.value; });
+  exBox.textContent = "";
+  const seg = el("div", "seg"); seg.setAttribute("role", "radiogroup"); seg.setAttribute("aria-label", "Inne eller ute");
+  ["Inne", "Ute"].forEach((v) => {
+    const b = el("button", null, v); b.type = "button"; b.setAttribute("role", "radio");
+    const on = (v === "Inne") === lopInne; b.setAttribute("aria-checked", on ? "true" : "false"); b.setAttribute("aria-selected", on ? "true" : "false");
+    b.addEventListener("click", () => { lopInne = v === "Inne"; renderLoping(); saveDraft(); });
+    seg.appendChild(b);
+  });
+  exBox.appendChild(seg);
+  const row = el("div", "row2");
+  [["Tid", "Tid", "f.eks. 42,54"], ["Distanse", "Distanse (km)", "f.eks. 6,01"]].forEach((f) => {
+    const lab = el("label"); lab.setAttribute("for", "lp-" + f[0]); lab.appendChild(document.createTextNode(f[1]));
+    const i = el("input"); i.type = "text"; i.id = "lp-" + f[0]; i.dataset.navn = f[0]; i.inputMode = "decimal"; i.autocomplete = "off"; i.placeholder = f[2]; i.value = old[f[0]] || "";
+    i.addEventListener("input", updTempo); lab.appendChild(i); row.appendChild(lab);
+  });
+  exBox.appendChild(row);
+  const tb = el("div", "tempo-box"); tb.id = "lp-tempo"; exBox.appendChild(tb);
+  const last = entries.find((e) => e.okt === "loping" && e.id !== editingId && (e.tittel || "") === (lopInne ? "Inne" : "Ute"));
+  if (last) { const d = lopData(last); exBox.appendChild(el("p", "small", "Sist (" + (lopInne ? "inne" : "ute") + "): " + [d.tid, d.km, d.tempo].filter(Boolean).join(" · "))); }
+  exBox.appendChild(el("p", "small", "Tid skrives som minutter,sekunder, f.eks. 42,54. Over en time: t,mm,ss, f.eks. 1,05,30."));
+  updTempo();
+}
+function updTempo() {
+  const tb = $("lp-tempo"); if (!tb) return;
+  const sec = parseTid($("lp-Tid").value), km = parseKm($("lp-Distanse").value);
+  tb.textContent = ""; tb.appendChild(el("span", "tl", "Tempo")); tb.appendChild(el("span", "tv", sec && km ? tempoTxt(sec, km) : "–"));
+}
+
+function renderFields() {
+  const key = fOkt.value;
+  if (key === "annet") { renderAnnet(); return; }
+  if (key === "loping") { renderLoping(); return; }
+  const old = {}; exBox.querySelectorAll("input").forEach((i) => { old[i.dataset.navn] = i.value; });
+  exBox.textContent = "";
+  planOf(key).ovelser.forEach((o, i) => {
+    const navn = o[0], id = "ex-" + key + "-" + i, lab = el("label"); lab.setAttribute("for", id);
+    const ttl = el("span"); ttl.appendChild(document.createTextNode(navn)); addMerker(ttl, o[3]); lab.appendChild(ttl);
+    const last = lastSettFor(navn, key); if (last) lab.appendChild(el("span", "lastx", "Sist: " + last));
+    const inp = el("input"); inp.type = "text"; inp.id = id; inp.dataset.navn = navn; inp.autocomplete = "off";
+    inp.placeholder = key === "cardio" ? (i === 0 ? "f.eks. rolig løping" : "f.eks. 45 min / 8 km") : "vekt x reps, …";
+    if (old[navn]) inp.value = old[navn];
+    lab.appendChild(inp); exBox.appendChild(lab);
+  });
+  /* Øvelser i en økt som redigeres, men som ikke lenger står i programmet */
+  const planNames = planOf(key).ovelser.map((o) => o[0]);
+  editExtra.filter((n) => !planNames.includes(n)).forEach((navn, i) => {
+    const id = "ex-x-" + i, lab = el("label"); lab.setAttribute("for", id);
+    lab.appendChild(document.createTextNode(navn));
+    lab.appendChild(el("span", "lastx", "Ikke i programmet lenger. Tøm feltet for å fjerne den."));
+    const inp = el("input"); inp.type = "text"; inp.id = id; inp.dataset.navn = navn; inp.autocomplete = "off";
+    if (old[navn]) inp.value = old[navn];
+    lab.appendChild(inp); exBox.appendChild(lab);
+  });
+}
+function renderAnnet() {
+  exBox.textContent = "";
+  const tl = el("label"); tl.setAttribute("for", "annet-tittel"); tl.appendChild(document.createTextNode("Navn på økta (valgfritt)"));
+  const ti = el("input"); ti.type = "text"; ti.id = "annet-tittel"; ti.maxLength = 60; ti.autocomplete = "off"; ti.placeholder = "f.eks. gruppetime eller crossfit"; ti.value = annetTittel;
+  ti.addEventListener("input", () => { annetTittel = ti.value; });
+  tl.appendChild(ti); exBox.appendChild(tl);
+  if (!lib.length) {
+    const h = el("p", "small"); h.appendChild(document.createTextNode("Biblioteket er tomt. Legg til øvelser under "));
+    const a = el("a", null, "Øvelser"); a.href = "#ovelser"; a.style.color = "var(--accent)"; h.appendChild(a); h.appendChild(document.createTextNode(" først."));
+    exBox.appendChild(h);
+  }
+  annetRows.forEach((row, i) => {
+    const wrap = el("div", "annet-row");
+    const sl = el("label"); sl.setAttribute("for", "annet-ov-" + i); sl.appendChild(document.createTextNode("Øvelse " + (i + 1)));
+    const sel = el("select"); sel.id = "annet-ov-" + i;
+    const o0 = el("option", null, "Velg øvelse"); o0.value = ""; sel.appendChild(o0);
+    const names = lib.slice(); if (row.navn && !names.includes(row.navn)) names.unshift(row.navn);
+    names.forEach((n) => { const o = el("option", null, n); o.value = n; sel.appendChild(o); });
+    sel.value = row.navn; sl.appendChild(sel);
+    const pl = el("label", "sett"); pl.setAttribute("for", "annet-sett-" + i); pl.appendChild(document.createTextNode("Sett "));
+    const ls = el("span", "lastx"); const l0 = row.navn ? lastSettFor(row.navn) : ""; ls.textContent = l0 ? "Sist: " + l0 : ""; pl.appendChild(ls);
+    const inp = el("input"); inp.type = "text"; inp.id = "annet-sett-" + i; inp.autocomplete = "off"; inp.placeholder = "f.eks. 60x8, 60x8"; inp.value = row.sett;
+    inp.addEventListener("input", () => { row.sett = inp.value; });
+    pl.appendChild(inp);
+    sel.addEventListener("change", () => { row.navn = sel.value; const l2 = row.navn ? lastSettFor(row.navn) : ""; ls.textContent = l2 ? "Sist: " + l2 : ""; });
+    const rm = el("button", "btn-ghost", "Fjern"); rm.type = "button"; rm.setAttribute("aria-label", "Fjern øvelse " + (i + 1));
+    rm.addEventListener("click", () => { annetRows.splice(i, 1); if (!annetRows.length) annetRows.push({ navn: "", sett: "" }); renderAnnet(); saveDraft(); });
+    wrap.appendChild(sl); wrap.appendChild(pl); wrap.appendChild(rm); exBox.appendChild(wrap);
+  });
+  const add = el("button", "btn-soft", "+ Legg til øvelse"); add.type = "button"; add.style.justifySelf = "start";
+  add.addEventListener("click", () => { annetRows.push({ navn: "", sett: "" }); renderAnnet(); const s = $("annet-ov-" + (annetRows.length - 1)); if (s) s.focus(); });
+  exBox.appendChild(add);
+}
+function renderHint() {
+  const parts = []; if (settings.auto) parts.push("Treningslogg.csv i iCloud"); if (ghOn()) parts.push("GitHub");
+  $("f-hint").textContent = parts.length ? "Lagres i appen og i " + parts.join(" og ") + "." : "Lagres bare i appen. Slå på sikkerhetskopi under Annet › Lagring.";
+}
+
+fDate.value = todayISO();
+fOkt.value = defaultKey(fDate.value);
+if (fOkt.value === "annet") annetTittel = WEEK[weekIdx(new Date())].tittel || "";
+fDate.addEventListener("change", () => { if (!oktTouched && fDate.value) { fOkt.value = defaultKey(fDate.value); exBox.textContent = ""; renderFields(); } });
+fOkt.addEventListener("change", () => { oktTouched = true; editExtra = []; exBox.textContent = ""; renderFields(); });
+
+/* ---------- Redigering ---------- */
+let editingId = null, editExtra = [];
+function setEditMode(on) {
+  $("h-logg").textContent = on ? "Rediger økt" : "Logg økt";
+  $("logg-sub").textContent = on ? "Rett det som er feil og trykk «Lagre endringer»." : "Skriv sett som vekt × reps, for eksempel 45x6, 45x6, 45x5";
+  fSave.textContent = on ? "Lagre endringer" : "Lagre økt";
+  $("f-cancel").hidden = !on;
+}
+/* ---------- Kladd: alt du skriver lagres fortløpende ---------- */
+let draftOn = false;
+function saveDraft() {
+  if (!draftOn) return;
+  const fields = {}; exBox.querySelectorAll("input[data-navn]").forEach((i) => { if (i.value) fields[i.dataset.navn] = i.value; });
+  const empty = !Object.keys(fields).length && !fNote.value.trim() && !fSted.value.trim() && !annetRows.some((r) => r.navn || r.sett) && !editingId;
+  try {
+    if (empty) localStorage.removeItem("tl-kladd");
+    else localStorage.setItem("tl-kladd", JSON.stringify({ date: fDate.value, okt: fOkt.value, sted: fSted.value, notat: fNote.value, fields, annetRows, annetTittel, editingId, editExtra, lopInne, tid: Date.now() }));
+  } catch (e) {}
+}
+function clearDraft() { try { localStorage.removeItem("tl-kladd"); } catch (e) {} }
+function restoreDraft() {
+  let d = null; try { d = JSON.parse(localStorage.getItem("tl-kladd") || "null"); } catch (e) {}
+  if (!d || !d.okt || !PLAN[d.okt]) return false;
+  if (d.editingId && !entries.some((x) => x.id === d.editingId)) d.editingId = null;
+  editingId = d.editingId || null; editExtra = Array.isArray(d.editExtra) ? d.editExtra : [];
+  oktTouched = true; fDate.value = d.date || todayISO(); fOkt.value = d.okt;
+  fSted.value = d.sted || ""; fNote.value = d.notat || "";
+  annetRows = Array.isArray(d.annetRows) && d.annetRows.length ? d.annetRows : [{ navn: "", sett: "" }];
+  annetTittel = d.annetTittel || ""; lopInne = d.lopInne !== false;
+  exBox.textContent = ""; renderFields();
+  exBox.querySelectorAll("input[data-navn]").forEach((i) => { if (d.fields && d.fields[i.dataset.navn]) i.value = d.fields[i.dataset.navn]; });
+  updTempo();
+  setEditMode(!!editingId);
+  say(fStatus, "Kladden din er hentet tilbake. Trykk «" + fSave.textContent + "» når økta er ferdig.");
+  return true;
+}
+form.addEventListener("input", saveDraft);
+form.addEventListener("change", saveDraft);
+/* Retur på tastaturet hopper til neste felt i stedet for å lagre økta */
+form.addEventListener("keydown", (ev) => {
+  if (ev.key !== "Enter" || ev.target.tagName === "TEXTAREA" || ev.target.tagName === "BUTTON") return;
+  ev.preventDefault();
+  const all = Array.from(form.querySelectorAll("input, select, textarea")).filter((x) => !x.disabled && x.offsetParent !== null);
+  const next = all[all.indexOf(ev.target) + 1];
+  if (next) next.focus(); else ev.target.blur();
+});
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") saveDraft(); });
+window.addEventListener("pagehide", saveDraft);
+
+function resetForm() {
+  editingId = null; editExtra = []; oktTouched = false;
+  fDate.value = todayISO(); fOkt.value = defaultKey(fDate.value);
+  fSted.value = ""; fNote.value = ""; annetRows = [{ navn: "", sett: "" }];
+  annetTittel = fOkt.value === "annet" ? (WEEK[weekIdx(parseISO(fDate.value))].tittel || "") : "";
+  exBox.textContent = ""; setEditMode(false); renderFields();
+  clearDraft();
+}
+function startEdit(e) {
+  editingId = e.id; oktTouched = true;
+  fDate.value = e.date; fOkt.value = PLAN[e.okt] ? e.okt : "annet";
+  fSted.value = e.sted || ""; fNote.value = e.notat || "";
+  const ov = (e.ovelser || []).filter((o) => o && o.navn);
+  if (fOkt.value === "loping") { lopInne = e.tittel !== "Ute"; editExtra = []; }
+  else if (fOkt.value === "annet") {
+    annetTittel = e.tittel || "";
+    annetRows = ov.length ? ov.map((o) => ({ navn: o.navn, sett: o.sett || "" })) : [{ navn: "", sett: "" }];
+    editExtra = [];
+  } else editExtra = ov.map((o) => o.navn);
+  exBox.textContent = ""; renderFields();
+  if (fOkt.value !== "annet") exBox.querySelectorAll("input[data-navn]").forEach((inp) => { const o = ov.find((x) => x.navn === inp.dataset.navn); inp.value = o ? (inp.dataset.navn === "Distanse" ? String(o.sett || "").replace(/\s*km$/, "") : o.sett || "") : ""; });
+  updTempo();
+  setEditMode(true); say(fStatus, ""); saveDraft();
+  goTab("logg"); window.scrollTo(0, 0);
+}
+$("f-cancel").addEventListener("click", () => { resetForm(); say(fStatus, "Redigeringen er avbrutt."); goTab("historikk"); });
+
+form.addEventListener("submit", async (ev) => {
+  ev.preventDefault();
+  /* Lagre bare når selve «Lagre økt»-knappen er trykket, aldri fra tastaturet */
+  if (ev.submitter !== fSave) { saveDraft(); return; }
+  if (!ready || saving) return;
+  if (!fDate.value) { say(fStatus, "Velg en dato."); return; }
+  const ovelser = [], isAnnet = fOkt.value === "annet", isLop = fOkt.value === "loping";
+  if (isLop) {
+    const sec = parseTid($("lp-Tid").value), km = parseKm($("lp-Distanse").value);
+    if (!sec || !km) { say(fStatus, "Fyll inn tid (f.eks. 42.54) og distanse (f.eks. 6,01)."); return; }
+    ovelser.push({ navn: "Tid", sett: fmtTid(sec) }, { navn: "Distanse", sett: fmtKm(km) }, { navn: "Tempo", sett: tempoTxt(sec, km) });
+  } else if (isAnnet) {
+    let missing = false;
+    annetRows.forEach((r) => { const v = String(r.sett || "").trim(); if (r.navn && v) ovelser.push({ navn: r.navn, sett: v.slice(0, 300) }); else if (!r.navn && v) missing = true; });
+    if (missing) { say(fStatus, "Velg øvelse for alle sett du har fylt inn."); return; }
+  } else {
+    exBox.querySelectorAll("input").forEach((i) => { const v = i.value.trim(); if (v) ovelser.push({ navn: i.dataset.navn, sett: v.slice(0, 300) }); });
+  }
+  const notat = fNote.value.trim().slice(0, 2000);
+  if (!ovelser.length && !notat) { say(fStatus, "Fyll inn minst én øvelse eller et notat."); return; }
+  const old = editingId ? entries.find((x) => x.id === editingId) : null;
+  if (editingId && !old) { resetForm(); say(fStatus, "Fant ikke økta du redigerte. Den kan være slettet."); return; }
+  const e = { id: uid(), date: fDate.value, okt: fOkt.value, ovelser, notat, opprettet: old ? old.opprettet : new Date().toISOString(), iFil: false };
+  if (isAnnet && annetTittel.trim()) e.tittel = annetTittel.trim().slice(0, 60);
+  if (isLop) e.tittel = lopInne ? "Inne" : "Ute";
+  if (fSted.value.trim()) e.sted = fSted.value.trim().slice(0, 60);
+  saving = true; fSave.disabled = true; say(fStatus, "Lagrer …");
+  try {
+    await dbPut([e]);
+    if (old) {
+      /* En endret økt lagres som en ny, og den gamle markeres som slettet i filen og på GitHub */
+      await dbDel(old.id);
+      entries = entries.filter((x) => x.id !== old.id);
+      if (old.iFil) { pendingDel.push({ id: old.id, date: old.date }); await kvSet("slettKo", pendingDel); }
+      ghDel.push({ id: old.id, tid: new Date().toISOString() }); await kvSet("ghSlett", ghDel);
+    }
+    entries.push(e); sortEntries();
+    const wasEdit = !!old;
+    resetForm();
+    renderAll(); requestPersist();
+    let cloud = "";
+    if (ghOn()) {
+      await markDirty(); say(fStatus, "Lagret i appen. Synker med GitHub …");
+      try { await withTimeout(syncNow(), 7000); } catch (err) {}
+      cloud = ghState.dirty ? " GitHub får den når du er på nett." : " og på GitHub";
+    }
+    let where = cloud === " og på GitHub" ? "Lagret i appen og på GitHub." : "Lagret i appen." + cloud;
+    if (wasEdit) where = "Endringene er lagret." + (cloud === " og på GitHub" ? " GitHub er oppdatert." : cloud);
+    if (settings.auto) await sendToFile(false, fStatus, where + " Åpner snarveien for å skrive til filen …");
+    else say(fStatus, where);
+  } catch (err) {
+    say(fStatus, "Kunne ikke lagre. Prøv igjen.");
+  } finally { saving = false; fSave.disabled = false; }
+});
+
+/* ---------- Historikk ---------- */
+const histStatus = $("hist-status"), list = $("entries");
+function exerciseNames() {
+  const count = {};
+  entries.forEach((e) => (e.ovelser || []).forEach((o) => { if (o && o.navn && o.sett && !CARDIO_FIELDS.test(o.navn)) count[o.navn] = (count[o.navn] || 0) + 1; }));
+  return Object.keys(count).sort((a, b) => count[b] - count[a] || a.localeCompare(b, "nb"));
+}
+function filtered() {
+  if (!filter) return entries;
+  if (filter === "Løping") return entries.filter((e) => e.okt === "loping");
+  return entries.filter((e) => (e.ovelser || []).some((o) => o && o.navn === filter && o.sett));
+}
+function renderTiles() {
+  const tiles = $("tiles"); tiles.textContent = "";
+  const month = todayISO().slice(0, 7), start = new Date(); start.setDate(start.getDate() - weekIdx(start));
+  const s = iso(start);
+  [[entries.filter((e) => String(e.date) >= s).length, "denne uka"], [entries.filter((e) => String(e.date).slice(0, 7) === month).length, "denne måneden"], [entries.length, "totalt"]]
+    .forEach((d) => { const t = el("div", "tile glass"); t.appendChild(el("span", "v", String(d[0]))); t.appendChild(el("span", "l", d[1])); tiles.appendChild(t); });
+}
+function renderFilter() {
+  const box = $("filter-chips"); box.textContent = "";
+  const names = exerciseNames(); if (entries.some((e) => e.okt === "loping")) names.unshift("Løping");
+  if (filter && !names.includes(filter)) filter = "";
+  [""].concat(names).forEach((n) => {
+    const b = el("button", "fchip", n || "Alle"); b.type = "button"; b.setAttribute("aria-pressed", n === filter ? "true" : "false");
+    b.addEventListener("click", () => { filter = n; renderFilter(); renderEntries(); }); box.appendChild(b);
+  });
+}
+function renderEntries() {
+  list.textContent = "";
+  const rows = filtered();
+  $("filter-title").textContent = filter ? filter + " · " + plural(rows.length, "økt", "økter") : "Alle økter";
+  if (!rows.length) { list.appendChild(el("p", "small", entries.length ? "Ingen økter med denne øvelsen." : "Ingen økter logget ennå. Den første du lagrer, dukker opp her.")); return; }
+  rows.forEach((e) => {
+    const card = el("article", "entry glass " + planOf(e.okt).type), head = el("div", "entry-head");
+    head.appendChild(el("span", "dot")); head.appendChild(el("strong", null, entryTitle(e)));
+    head.appendChild(el("span", "small", fmtDate(e.date) + (e.sted ? " · " + e.sted : "")));
+    const del = el("button", "btn-ghost", "Slett"); del.type = "button"; del.setAttribute("aria-label", "Slett " + entryTitle(e) + " " + fmtDate(e.date));
+    del.addEventListener("click", () => {
+      if (!del.classList.contains("confirm")) { del.classList.add("confirm"); del.textContent = "Bekreft"; setTimeout(() => { del.classList.remove("confirm"); del.textContent = "Slett"; }, 4000); return; }
+      deleteEntry(e).catch(() => say(histStatus, "Kunne ikke slette økta. Prøv igjen."));
+    });
+    const ed = el("button", "btn-ghost", "Rediger"); ed.type = "button"; ed.setAttribute("aria-label", "Rediger " + entryTitle(e) + " " + fmtDate(e.date));
+    ed.addEventListener("click", () => startEdit(e));
+    head.appendChild(ed); head.appendChild(del); card.appendChild(head);
+    const ov = (e.ovelser || []).filter((o) => o && o.sett && (!filter || filter === "Løping" || o.navn === filter));
+    if (e.okt === "loping") {
+      const d = lopData(e), g = el("div", "lopgrid");
+      [[d.tid, "tid"], [d.km, "distanse"], [d.tempo.replace(" min/km", ""), "min/km"]].forEach((x) => { const c = el("div"); c.appendChild(el("b", null, x[0] || "–")); c.appendChild(el("span", null, x[1])); g.appendChild(c); });
+      card.appendChild(g);
+    } else if (ov.length) {
+      const ul = el("ul");
+      ov.forEach((o) => { const li = el("li"); li.appendChild(el("span", null, o.navn + ": ")); li.appendChild(document.createTextNode(o.sett)); ul.appendChild(li); });
+      card.appendChild(ul);
+    }
+    if (e.notat) card.appendChild(el("p", "n2", e.notat));
+    list.appendChild(card);
+  });
+}
+async function deleteEntry(e) {
+  await dbDel(e.id);
+  entries = entries.filter((x) => x.id !== e.id);
+  if (e.iFil) { pendingDel.push({ id: e.id, date: e.date }); await kvSet("slettKo", pendingDel); }
+  ghDel.push({ id: e.id, tid: new Date().toISOString() }); await kvSet("ghSlett", ghDel);
+  renderAll();
+  if (ghOn()) { await markDirty(); syncNow().catch(() => {}); }
+}
+
+/* ---------- Sikkerhetskopi: snarvei og fil ---------- */
+function q(v) { return '"' + String(v == null ? "" : v).replace(/"/g, '""') + '"'; }
+function csvLine(arr) { return arr.map(q).join(";"); }
+function flat(s) { return String(s || "").replace(/\r\n?/g, "\n"); }
+/* Øvelsesbiblioteket lagres som egne linjer i filen, med Økt = BIBLIOTEK */
+/* Hele biblioteket skrives som én linje, med øvelsene skilt med « | » */
+function libRows(ts) { ts = ts || new Date().toISOString(); return [["BIBLIOTEK", ts.slice(0, 10), "BIBLIOTEK", "", "", lib.join(" | "), "", "", ts]]; }
+let libUnsent = false;
+/* Programmet lagres som én linje med Økt = PROGRAM, når du har endret det i appen */
+let progEndret = "", progUnsent = false, progIsDefault = true;
+function progRows(ts) { ts = ts || new Date().toISOString(); return [["PROGRAM", ts.slice(0, 10), "PROGRAM", "", "", JSON.stringify(currentProgram()), "", "", ts]]; }
+function entryRows(e) {
+  const ov = (e.ovelser || []).filter((o) => o && o.sett);
+  const base = [e.id, e.date, planOf(e.okt).navn, e.tittel || "", e.sted || ""], note = flat(e.notat), ts = e.opprettet || "";
+  if (!ov.length) return [base.concat(["", "", note, ts])];
+  return ov.map((o, i) => base.concat([o.navn, o.sett, i === 0 ? note : "", ts]));
+}
+function unsentCount() { return entries.filter((e) => !e.iFil).length + pendingDel.length + (libUnsent ? 1 : 0) + (progUnsent ? 1 : 0); }
+function openShortcut(text) {
+  location.href = "shortcuts://run-shortcut?name=" + encodeURIComponent(settings.snarvei.trim()) + "&input=text&text=" + encodeURIComponent(text);
+}
+async function sendToFile(all, statusEl, msg) {
+  if (!settings.snarvei.trim()) { say(statusEl, "Skriv inn navnet på snarveien under Annet › Lagring."); return; }
+  const toSend = (all ? entries.slice() : entries.filter((e) => !e.iFil)).sort((a, b) => a.date !== b.date ? (a.date < b.date ? -1 : 1) : (a.opprettet < b.opprettet ? -1 : 1));
+  const dels = pendingDel.slice();
+  const withLib = libUnsent || all, withProg = !progIsDefault && (progUnsent || all);
+  if (!toSend.length && !dels.length && !withLib && !withProg) { say(statusEl, "Alt er allerede sendt til filen."); return; }
+  if (toSend.length > 150) { say(statusEl, "Det er for mange økter til å sende på én gang. Trykk «CSV» under Eksporter, og lagre filen som Treningslogg.csv i Snarveier-mappen i iCloud Drive."); return; }
+  const lines = [];
+  if (!headerSent) lines.push(csvLine(CSV_HEAD));
+  toSend.forEach((e) => entryRows(e).forEach((r) => lines.push(csvLine(r))));
+  const now = new Date().toISOString();
+  dels.forEach((d) => lines.push(csvLine([d.id, d.date, "SLETTET", "", "", "", "", "", now])));
+  if (withLib) libRows(now).forEach((r) => lines.push(csvLine(r)));
+  if (withProg) progRows(now).forEach((r) => lines.push(csvLine(r)));
+  toSend.forEach((e) => { e.iFil = true; });
+  await dbPut(toSend);
+  pendingDel = []; await kvSet("slettKo", []);
+  if (withLib) { libUnsent = false; await kvSet("bibUsendt", false); }
+  if (withProg) { progUnsent = false; await kvSet("progUsendt", false); }
+  headerSent = true; await kvSet("header", true);
+  lastSent = now; await kvSet("sistSendt", now);
+  renderBackup();
+  say(statusEl, msg || "Åpner snarveien …");
+  openShortcut(lines.join("\n"));
+}
+async function testShortcut() {
+  const st = $("s-status");
+  if (!settings.snarvei.trim()) { say(st, "Skriv inn navnet på snarveien først."); return; }
+  const lines = [];
+  if (!headerSent) { lines.push(csvLine(CSV_HEAD)); headerSent = true; await kvSet("header", true); }
+  lines.push(csvLine(["#test", todayISO(), "Test fra appen", "", "", "", "", "Denne linjen hoppes over ved import", new Date().toISOString()]));
+  say(st, "Åpner snarveien. Sjekk at Treningslogg.csv dukker opp i Filer › iCloud Drive › Snarveier.");
+  openShortcut(lines.join("\n"));
+}
+
+function backupRows() {
+  const rows = [];
+  if (!ghOn()) { /* GitHub er valgfritt og vises bare når det er koblet til */ }
+  else if (ghState.busy) rows.push(["GitHub", "", "Synker …"]);
+  else if (ghState.err) rows.push(["GitHub", "warn", ghState.err]);
+  else if (ghState.dirty) rows.push(["GitHub", "warn", "Endringer venter på å bli sendt"]);
+  else rows.push(["GitHub", "ok", ghState.last ? "Synket " + fmtWhen(ghState.last) : "Koblet til"]);
+  const n = unsentCount();
+  if (!settings.auto) rows.push(["iCloud-fil", "", "Slått av"]);
+  else if (n > 0) rows.push(["iCloud-fil", "warn", plural(n, "endring", "endringer") + " ikke sendt"]);
+  else rows.push(["iCloud-fil", "ok", entries.length ? "Alt sendt" + (lastSent ? " · " + fmtWhen(lastSent) : "") : "Klar"]);
+  return rows;
+}
+function buildBackupCard(box) {
+  let st = box._status;
+  if (!st) { st = el("p", "status"); st.setAttribute("role", "status"); box._status = st; }
+  box.textContent = "";
+  const rows = backupRows();
+  const anyOk = rows.some((r) => r[1] === "ok"), anyOn = rows.some((r) => r[1] !== "");
+  let title;
+  if (!entries.length) title = "Ingen økter i appen";
+  else if (anyOk) title = "Loggen er sikkerhetskopiert";
+  else if (!anyOn) title = "Loggen ligger bare i appen";
+  else title = "Sikkerhetskopien er ikke oppdatert";
+  const head = el("div", "backup-head"), ico = el("div", "backup-ico"), txt = el("div", "backup-txt");
+  const good = anyOk || (!entries.length && anyOn);
+  if (!good) ico.classList.add("warn");
+  ico.appendChild(icon(good ? ICON_OK : ICON_WARN));
+  txt.appendChild(el("strong", null, title)); txt.appendChild(el("span", "small", entries.length ? plural(entries.length, "økt", "økter") + " i appen" : "Har du en logg i iCloud, kan du hente den her."));
+  head.appendChild(ico); head.appendChild(txt); box.appendChild(head);
+  const rb = el("div", "brows");
+  rows.forEach((r) => { const d = el("div", "brow"); d.appendChild(el("span", "bdot " + r[1])); d.appendChild(el("strong", null, r[0])); d.appendChild(el("span", null, r[2])); rb.appendChild(d); });
+  box.appendChild(rb);
+  const btns = el("div", "btns2");
+  if (ghOn()) {
+    const g = el("button", "btn-soft", "Synk nå"); g.type = "button";
+    g.addEventListener("click", () => { say(st, ""); syncNow().then((r) => say(st, r && r.pulled ? "Hentet " + plural(r.pulled, "økt", "økter") + " fra GitHub." : "Synket.")).catch(() => say(st, ghState.err)); });
+    btns.appendChild(g);
+  }
+  if (!entries.length) {
+    const h = el("button", "btn-soft", "Hent fra iCloud"); h.type = "button";
+    h.addEventListener("click", () => startFetch(st)); btns.appendChild(h);
+    const pz = el("button", "btn-soft", "Lim inn"); pz.type = "button";
+    pz.addEventListener("click", () => pasteImport(st)); btns.appendChild(pz);
+  }
+  if (settings.auto && unsentCount() > 0) {
+    const s2 = el("button", "btn-soft", "Send til fil"); s2.type = "button";
+    s2.addEventListener("click", () => sendToFile(false, st).catch(() => say(st, "Noe gikk galt. Prøv igjen.")));
+    btns.appendChild(s2);
+  }
+  if (entries.length) {
+    const imp = el("button", "btn-soft", "Importer fil"); imp.type = "button";
+    imp.addEventListener("click", () => { importStatusEl = st; $("imp-file").click(); });
+    btns.appendChild(imp);
+  }
+  box.appendChild(btns); box.appendChild(st);
+}
+function renderBackup() { buildBackupCard($("backup-hist")); buildBackupCard($("backup-lag")); renderHint(); renderGhCard(); }
+
+/* Be iOS om varig lagring */
+async function requestPersist() {
+  try { if (navigator.storage && navigator.storage.persist) await navigator.storage.persist(); } catch (e) {}
+  renderStoreInfo();
+}
+async function renderStoreInfo() {
+  let p = null;
+  try { if (navigator.storage && navigator.storage.persisted) p = await navigator.storage.persisted(); } catch (e) {}
+  $("app-store-info").textContent = plural(entries.length, "økt", "økter") + " lagret på telefonen. Varig lagring: " + (p === true ? "på" : p === false ? "ikke bekreftet av iOS ennå" : "ukjent") + ". Kopien i iCloud er det som beskytter loggen.";
+}
+
+/* ---------- Eksport ---------- */
+async function shareFile(blob, filename, type, statusEl) {
+  const file = new File([blob], filename, { type });
+  if (navigator.canShare && navigator.canShare({ files: [file] })) {
+    try { await navigator.share({ files: [file] }); say(statusEl, "Velg «Arkiver i Filer» for å lagre filen."); return; }
+    catch (e) { if (e && e.name === "AbortError") { say(statusEl, ""); return; } }
+  }
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = filename;
+  document.body.appendChild(a); a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 2000);
+  say(statusEl, "Filen er lastet ned.");
+}
+function allRowsAsc(withLib) {
+  const rows = [];
+  entries.slice().sort((a, b) => a.date !== b.date ? (a.date < b.date ? -1 : 1) : (a.opprettet < b.opprettet ? -1 : 1)).forEach((e) => entryRows(e).forEach((r) => rows.push(r)));
+  if (withLib) libRows().forEach((r) => rows.push(r));
+  if (withLib && !progIsDefault) progRows().forEach((r) => rows.push(r));
+  return rows;
+}
+async function exportXlsx(statusEl) {
+  if (!entries.length) { say(statusEl, "Ingen økter å eksportere."); return; }
+  say(statusEl, "Lager Excel-fil …");
+  try { await loadScript(XLSX_URL); }
+  catch (e) { say(statusEl, "Excel trenger nett for å lastes. Prøv CSV, som virker uten nett."); return; }
+  /* Ark 1: bare gjeldende økter. Ark 2: øvelsesbiblioteket, én øvelse per rad. Alt lagres som tekst. */
+  const ws = XLSX.utils.aoa_to_sheet([CSV_HEAD].concat(allRowsAsc(false)));
+  ws["!cols"] = [{ wch: 12 }, { wch: 11 }, { wch: 9 }, { wch: 22 }, { wch: 14 }, { wch: 28 }, { wch: 34 }, { wch: 50 }, { wch: 22 }];
+  const wsLib = XLSX.utils.aoa_to_sheet([["Øvelse"]].concat(lib.map((n) => [n])));
+  wsLib["!cols"] = [{ wch: 32 }];
+  const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, "Treningslogg"); XLSX.utils.book_append_sheet(wb, wsLib, "Bibliotek");
+  const out = XLSX.write(wb, { bookType: "xlsx", type: "array" });
+  await shareFile(new Blob([out], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }), "Treningslogg " + todayISO() + ".xlsx", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", statusEl);
+}
+async function exportCsv(statusEl) {
+  if (!entries.length) { say(statusEl, "Ingen økter å eksportere."); return; }
+  const text = "﻿" + [csvLine(CSV_HEAD)].concat(allRowsAsc(true).map(csvLine)).join("\r\n");
+  await shareFile(new Blob([text], { type: "text/csv" }), "Treningslogg.csv", "text/csv", statusEl);
+}
+$("exp-xlsx").addEventListener("click", () => exportXlsx($("exp-status")));
+$("exp-csv").addEventListener("click", () => exportCsv($("exp-status")));
+
+/* ---------- Import ---------- */
+let importStatusEl = $("imp-status");
+$("imp-btn").addEventListener("click", () => { importStatusEl = $("imp-status"); $("imp-file").click(); });
+let pendingPaste = false;
+function startFetch(statusEl) {
+  const name = (settings.hent || "").trim();
+  if (!name) { say(statusEl, "Skriv inn navnet på hente-snarveien under Annet › Lagring."); return; }
+  pendingPaste = Date.now();
+  say(statusEl, "Åpner snarveien. Når den er ferdig, trykker du tilbake-pilen øverst til venstre og så «Lim inn».");
+  location.href = "shortcuts://run-shortcut?name=" + encodeURIComponent(name);
+}
+async function pasteImport(statusEl) {
+  let text = "";
+  try { text = await navigator.clipboard.readText(); }
+  catch (e) { say(statusEl, "Fikk ikke lese utklippstavlen. Trykk «Lim inn» igjen og velg «Lim inn» i boblen som dukker opp."); return; }
+  if (!text || !/dato/i.test(text)) { say(statusEl, "Utklippstavlen inneholder ikke treningsloggen. Trykk «Hent fra iCloud» først."); return; }
+  pendingPaste = false;
+  say(statusEl, "Leser loggen …");
+  try { say(statusEl, await importRows(rowsFromText(text))); }
+  catch (e) { say(statusEl, e && e.userMsg ? e.userMsg : "Kunne ikke lese loggen fra utklippstavlen."); }
+}
+$("imp-fetch").addEventListener("click", () => startFetch($("imp-status")));
+$("imp-paste").addEventListener("click", () => pasteImport($("imp-status")));
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible" && pendingPaste) {
+    /* Bare én gang, og bare rett etter at hente-snarveien ble åpnet */
+    const fresh = Date.now() - pendingPaste < 5 * 60 * 1000;
+    pendingPaste = false;
+    if (!fresh) return;
+    goTab("annet"); $("seg-lag").click();
+    setTimeout(() => { $("restore-card").scrollIntoView({ block: "center" }); $("imp-paste").focus(); }, 80);
+    say($("imp-status"), "Trykk «Lim inn» for å hente loggen inn i appen.");
+  }
+});
+$("imp-file").addEventListener("change", async (ev) => {
+  const file = ev.target.files && ev.target.files[0]; ev.target.value = "";
+  if (!file) return;
+  const st = importStatusEl; say(st, "Leser filen …");
+  try { say(st, await importFile(file)); }
+  catch (e) { say(st, e && e.userMsg ? e.userMsg : "Kunne ikke lese filen. Er det en CSV- eller Excel-fil fra denne appen?"); }
+});
+function parseCSV(text, delim) {
+  const rows = []; let row = [], cell = "", inQ = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (inQ) {
+      if (c === '"') { if (text[i + 1] === '"') { cell += '"'; i++; } else inQ = false; }
+      else cell += c;
+    } else if (c === '"') inQ = true;
+    else if (c === delim) { row.push(cell); cell = ""; }
+    else if (c === "\n" || c === "\r") { if (c === "\r" && text[i + 1] === "\n") i++; row.push(cell); rows.push(row); row = []; cell = ""; }
+    else cell += c;
+  }
+  if (cell !== "" || row.length) { row.push(cell); rows.push(row); }
+  return rows;
+}
+function normDate(s) {
+  s = String(s || "").trim(); let m;
+  if (/^\d{4}-\d{2}-\d{2}/.test(s)) return s.slice(0, 10);
+  if ((m = s.match(/^(\d{1,2})\.(\d{1,2})\.(\d{4})$/))) return m[3] + "-" + m[2].padStart(2, "0") + "-" + m[1].padStart(2, "0");
+  if ((m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})$/))) { const y = m[3].length === 2 ? "20" + m[3] : m[3]; return y + "-" + m[1].padStart(2, "0") + "-" + m[2].padStart(2, "0"); }
+  return "";
+}
+function oktKey(name) {
+  const n = String(name || "").trim().toLowerCase();
+  return Object.keys(PLAN).find((k) => PLAN[k].navn.toLowerCase() === n) || "annet";
+}
+function signature(e) { return [e.date, e.okt, e.tittel || "", JSON.stringify((e.ovelser || []).map((o) => [o.navn, o.sett]))].join("|"); }
+function rowsFromText(text) {
+  text = String(text).replace(/^\ufeff/, "");
+  const lines = text.split(/\r?\n/);
+  const first = lines.find((l) => /dato/i.test(l)) || lines[0] || "";
+  return parseCSV(text, first.split(";").length >= first.split(",").length ? ";" : ",");
+}
+async function importFile(file) {
+  let rows;
+  if (/\.xlsx?$/i.test(file.name)) {
+    try { await loadScript(XLSX_URL); } catch (e) { throw { userMsg: "Excel-filer trenger nett for å leses. Prøv igjen med nett, eller bruk CSV." }; }
+    const wb = XLSX.read(await file.arrayBuffer(), { type: "array" });
+    rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, raw: false, defval: "" });
+    const libName = wb.SheetNames.find((n) => n.toLowerCase() === "bibliotek");
+    if (libName) {
+      const names = XLSX.utils.sheet_to_json(wb.Sheets[libName], { header: 1, raw: false, defval: "" }).slice(1).map((r) => String(r[0] || "").trim()).filter(Boolean);
+      if (names.length) { const ts = new Date().toISOString(); rows.push(["BIBLIOTEK", ts.slice(0, 10), "BIBLIOTEK", "", "", names.join(" | "), "", "", ts]); }
+    }
+  } else rows = rowsFromText(await file.text());
+  return importRows(rows);
+}
+async function importRows(rows) {
+  const hi = rows.findIndex((r) => r.some((c) => String(c).trim().toLowerCase() === "dato"));
+  if (hi === -1) throw { userMsg: "Fant ingen kolonne som heter «Dato» i filen." };
+  const col = {}; rows[hi].forEach((c, i) => { const k = String(c).trim().toLowerCase(); if (!(k in col)) col[k] = i; });
+  const get = (r, k) => (k in col && r[col[k]] != null) ? String(r[col[k]]).trim() : "";
+  const hasId = "id" in col;
+  if (hasId && !headerSent) { headerSent = true; await kvSet("header", true); }
+  const groups = new Map(), deleted = new Set(), libSnaps = {}, progSnaps = []; let prevKey = null, n = 0;
+  rows.slice(hi + 1).forEach((r) => {
+    if (!r || !r.length) return;
+    const id = get(r, "id"), oktName = get(r, "økt");
+    if (id.startsWith("#")) return;
+    if (get(r, "dato").toLowerCase() === "dato") return;
+    if (oktName === "PROGRAM") { progSnaps.push({ ts: get(r, "lagret"), json: get(r, "øvelse") }); return; }
+    if (oktName === "BIBLIOTEK") { const ts = get(r, "lagret"); if (!libSnaps[ts]) libSnaps[ts] = []; get(r, "øvelse").split("|").map((x) => x.trim()).filter(Boolean).forEach((n) => libSnaps[ts].push(n)); return; }
+    if (oktName === "SLETTET") { if (id) deleted.add(id); return; }
+    const date = normDate(get(r, "dato")); if (!date) return;
+    let key;
+    if (hasId && id) key = id;
+    else { const k = [date, oktName, get(r, "navn på økt"), get(r, "sted")].join("|"); if (k !== prevKey) n++; prevKey = k; key = "g" + n; }
+    let g = groups.get(key);
+    if (!g) { g = { fileId: hasId && id ? id : "", date, oktName, tittel: get(r, "navn på økt"), sted: get(r, "sted"), ovelser: [], notat: "", opprettet: get(r, "lagret") }; groups.set(key, g); }
+    const navn = get(r, "øvelse"), sett = get(r, "sett");
+    if (navn && sett && !g.ovelser.some((o) => o.navn === navn && o.sett === sett)) g.ovelser.push({ navn, sett });
+    const note = get(r, "notat"); if (note && !g.notat) g.notat = note;
+  });
+  /* Programmet tas i bruk FØR øktene leses, så øktnavn som «Pull A» kjennes igjen */
+  let progMsg = "";
+  /* Programmet: nyeste versjon i filen brukes hvis den er nyere enn det appen har */
+  progSnaps.sort((a, b) => (a.ts < b.ts ? -1 : 1));
+  const ps = progSnaps[progSnaps.length - 1];
+  if (ps && (progIsDefault || ps.ts > progEndret)) {
+    let pj = null; try { pj = JSON.parse(ps.json); } catch (e) {}
+    if (pj && applyProgram(pj)) {
+      progIsDefault = false; progEndret = ps.ts; progUnsent = false;
+      await kvSet("program", pj); await kvSet("programEndret", progEndret); await kvSet("programStandard", false); await kvSet("progUsendt", false);
+      buildOktOptions(); progMsg = " Programmet ditt er hentet.";
+    }
+  }
+  const haveIds = new Set(entries.map((e) => e.id)), haveSig = new Set(entries.map(signature));
+  const fresh = []; let skipped = 0;
+  groups.forEach((g) => {
+    if (g.fileId && deleted.has(g.fileId)) return;
+    const okt = oktKey(g.oktName);
+    const e = { date: g.date, okt, ovelser: g.ovelser, notat: g.notat.slice(0, 2000), opprettet: g.opprettet || new Date().toISOString() };
+    let tittel = g.tittel; if (okt === "annet" && !tittel && g.oktName && g.oktName.toLowerCase() !== "annet") tittel = g.oktName;
+    if (tittel) e.tittel = tittel.slice(0, 60);
+    if (g.sted) e.sted = g.sted.slice(0, 60);
+    e.id = g.fileId || "imp-" + hash(signature(e));
+    e.iFil = !!g.fileId;
+    const sig = signature(e);
+    if (haveIds.has(e.id) || haveSig.has(sig) || (!e.ovelser.length && !e.notat)) { skipped++; return; }
+    haveIds.add(e.id); haveSig.add(sig); fresh.push(e);
+  });
+  /* Øvelsesbiblioteket: nyeste versjon i filen, lagt sammen med det som allerede er i appen */
+  let libAdded = 0;
+  const snapKeys = Object.keys(libSnaps).sort();
+  if (snapKeys.length) {
+    const latest = libSnaps[snapKeys[snapKeys.length - 1]], lower = lib.map((x) => x.toLowerCase());
+    const add = latest.filter((x, i) => latest.indexOf(x) === i && !lower.includes(x.toLowerCase()));
+    if (add.length) {
+      lib = lib.concat(add).sort((a, b) => a.localeCompare(b, "nb")); libAdded = add.length;
+      await kvSet("bibliotek", lib); libChanged = new Date().toISOString(); await kvSet("bibliotekEndret", libChanged);
+      renderLib(); if (fOkt.value === "annet") renderAnnet();
+    }
+  }
+  let libMsg = progMsg + (libAdded ? " " + plural(libAdded, "øvelse", "øvelser") + " lagt til i biblioteket." : "");
+  if (fresh.length) {
+    await dbPut(fresh); entries = entries.concat(fresh); sortEntries(); await migrateCardio(); await repairAnnet(); renderAll(); requestPersist();
+    if (ghOn()) { await markDirty(); syncNow().catch(() => {}); }
+  }
+  if (!fresh.length) return (groups.size ? "Ingen nye økter. Alle " + plural(skipped, "økt", "økter") + " i filen finnes allerede i appen." : "Fant ingen økter i filen.") + libMsg;
+  return "La inn " + plural(fresh.length, "økt", "økter") + "." + (skipped ? " " + plural(skipped, "økt", "økter") + " fantes fra før." : "") + libMsg;
+}
+
+/* ---------- Bibliotek ---------- */
+const libInput = $("lib-input"), libStatus = $("lib-status");
+function renderLib() {
+  const box = $("lib-list"); box.textContent = "";
+  $("lib-count").textContent = "I biblioteket · " + lib.length;
+  if (!lib.length) box.appendChild(el("span", "small", "Ingen øvelser ennå."));
+  lib.forEach((n) => {
+    const c = el("span", "chip"); c.appendChild(document.createTextNode(n));
+    const b = el("button", null, "×"); b.type = "button"; b.setAttribute("aria-label", "Fjern " + n);
+    b.addEventListener("click", () => writeLib(lib.filter((x) => x !== n), n + " er fjernet."));
+    c.appendChild(b); box.appendChild(c);
+  });
+  /* Øvelser fra «Annet»-økter i loggen som ikke er i biblioteket */
+  const fl = $("lib-fromlog"); fl.textContent = "";
+  const missing = logNamesMissing();
+  $("lib-fromlog-card").hidden = !missing.length;
+  missing.forEach((n) => {
+    const b = el("button", "chip suggest", "+ " + n); b.type = "button";
+    b.addEventListener("click", () => addToLib(n)); fl.appendChild(b);
+  });
+  const sug = $("lib-suggest"); sug.textContent = "";
+  const lower = lib.map((x) => x.toLowerCase());
+  SUGGEST.forEach((n) => {
+    if (lower.includes(n.toLowerCase())) return;
+    const b = el("button", "chip suggest", "+ " + n); b.type = "button";
+    b.addEventListener("click", () => addToLib(n)); sug.appendChild(b);
+  });
+}
+async function writeLib(next, msg) {
+  try {
+    await kvSet("bibliotek", next); lib = next; libChanged = new Date().toISOString(); await kvSet("bibliotekEndret", libChanged);
+    libUnsent = true; await kvSet("bibUsendt", true); renderBackup();
+    renderLib(); if (fOkt.value === "annet") renderAnnet(); say(libStatus, msg);
+    if (ghOn()) { await markDirty(); syncNow().catch(() => {}); }
+  }
+  catch (e) { say(libStatus, "Kunne ikke lagre biblioteket. Prøv igjen."); }
+}
+function logNamesMissing() {
+  const lower = new Set(lib.map((x) => x.toLowerCase())), seen = new Set(), out = [];
+  entries.forEach((e) => {
+    if (e.okt !== "annet") return;
+    (e.ovelser || []).forEach((o) => {
+      const n = o && String(o.navn || "").trim(); if (!n) return;
+      const k = n.toLowerCase(); if (lower.has(k) || seen.has(k)) return;
+      seen.add(k); out.push(n);
+    });
+  });
+  return out.sort((a, b) => a.localeCompare(b, "nb"));
+}
+$("lib-fromlog-all").addEventListener("click", () => {
+  const add = logNamesMissing(); if (!add.length) return;
+  writeLib(lib.concat(add).sort((a, b) => a.localeCompare(b, "nb")), plural(add.length, "øvelse", "øvelser") + " lagt til fra loggen.");
+});
+function addToLib(name) {
+  const n = String(name || "").trim().replace(/\s+/g, " ").slice(0, 60);
+  if (!n) { say(libStatus, "Skriv inn et navn."); return; }
+  if (lib.some((x) => x.toLowerCase() === n.toLowerCase())) { say(libStatus, n + " finnes allerede."); return; }
+  writeLib(lib.concat([n]).sort((a, b) => a.localeCompare(b, "nb")), n + " er lagt til.");
+  libInput.value = "";
+}
+$("lib-form").addEventListener("submit", (ev) => { ev.preventDefault(); addToLib(libInput.value); });
+
+/* ---------- Annet: segmenter og innstillinger ---------- */
+const SEGS = [["seg-lag", "sub-lag"], ["seg-forkl", "sub-forkl"]];
+SEGS.forEach((s) => $(s[0]).addEventListener("click", () => {
+  SEGS.forEach((t) => { const on = t[0] === s[0]; $(t[0]).setAttribute("aria-selected", on ? "true" : "false"); $(t[1]).hidden = !on; });
+  try { localStorage.setItem("tl-seg", s[0]); } catch (e) {}
+}));
+try { const sg = localStorage.getItem("tl-seg"); if (sg && $(sg) && sg !== "seg-lag") $(sg).click(); } catch (e) {}
+const sName = $("s-name"), sAuto = $("s-auto");
+sName.value = settings.snarvei; sAuto.checked = settings.auto;
+sName.addEventListener("input", () => { settings.snarvei = sName.value; saveSettings(); });
+$("s-hent").value = settings.hent;
+$("s-hent").addEventListener("input", () => { settings.hent = $("s-hent").value; saveSettings(); });
+sAuto.addEventListener("change", () => { settings.auto = sAuto.checked; saveSettings(); renderBackup(); });
+$("s-test").addEventListener("click", () => testShortcut().catch(() => say($("s-status"), "Noe gikk galt. Prøv igjen.")));
+$("s-all").addEventListener("click", () => sendToFile(true, $("s-status"), "Åpner snarveien med alle øktene. Dobbeltlinjer i filen er ufarlige.").catch(() => say($("s-status"), "Noe gikk galt. Prøv igjen.")));
+
+/* ---------- Synk med GitHub ---------- */
+const GH_JSON = "treningslogg.json", GH_CSV = "treningslogg.csv";
+const gh = { owner: "", repo: "trening-data", token: "" };
+try { const g = JSON.parse(localStorage.getItem("tl-gh") || "{}"); ["owner", "repo", "token"].forEach((k) => { if (typeof g[k] === "string") gh[k] = g[k]; }); } catch (e) {}
+function saveGh() { try { localStorage.setItem("tl-gh", JSON.stringify(gh)); } catch (e) {} }
+const ghState = { dirty: false, last: "", err: "", busy: false, remote: null };
+let ghDel = [], libChanged = "", changeSeq = 0;
+function ghOn() { return !!(gh.owner && gh.repo && gh.token); }
+function withTimeout(p, ms) { return Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error("tid")), ms))]); }
+function b64enc(str) { const b = new TextEncoder().encode(str); let bin = ""; for (let i = 0; i < b.length; i += 0x8000) bin += String.fromCharCode.apply(null, b.subarray(i, i + 0x8000)); return btoa(bin); }
+function b64dec(str) { const bin = atob(String(str).replace(/\s/g, "")); const b = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) b[i] = bin.charCodeAt(i); return new TextDecoder().decode(b); }
+async function ghFetch(path, opts) {
+  opts = opts || {};
+  const url = "https://api.github.com/repos/" + encodeURIComponent(gh.owner.trim()) + "/" + encodeURIComponent(gh.repo.trim()) + (path ? "/contents/" + path : "");
+  const headers = Object.assign({ "Accept": "application/vnd.github+json", "Authorization": "Bearer " + gh.token.trim(), "X-GitHub-Api-Version": "2022-11-28" }, opts.headers || {});
+  try { return await fetch(url, Object.assign({}, opts, { headers, cache: "no-store" })); }
+  catch (e) { const err = new Error("nett"); err.kind = "nett"; throw err; }
+}
+function httpErr(res) { const e = new Error("http " + res.status); e.status = res.status; return e; }
+async function ghGet(path) {
+  const r = await ghFetch(path);
+  if (r.status === 404) return { sha: null, text: null };
+  if (!r.ok) throw httpErr(r);
+  const j = await r.json();
+  if (j.encoding === "base64" && j.content) return { sha: j.sha, text: b64dec(j.content) };
+  const raw = await ghFetch(path, { headers: { "Accept": "application/vnd.github.raw" } });
+  if (!raw.ok) throw httpErr(raw);
+  return { sha: j.sha, text: await raw.text() };
+}
+async function ghPut(path, text, sha, message) {
+  const body = { message, content: b64enc(text) }; if (sha) body.sha = sha;
+  const r = await ghFetch(path, { method: "PUT", body: JSON.stringify(body), headers: { "Content-Type": "application/json" } });
+  if (!r.ok) throw httpErr(r);
+}
+function ghMessage(e) {
+  if (e && e.kind === "nett") return "Ingen nett. Synker når du er på nett igjen.";
+  if (e && e.kind === "fil") return "Filen i repoet kan ikke leses. Ingenting er endret.";
+  if (e && e.kind === "konflikt") return "Kunne ikke synke akkurat nå. Prøver igjen senere.";
+  if (e && e.message === "tid") return "GitHub svarer tregt. Prøver igjen senere.";
+  const s = e && e.status;
+  if (s === 401) return "Nøkkelen er ugyldig eller utløpt. Lag en ny og koble til på nytt.";
+  if (s === 403) return "Nøkkelen mangler skrivetilgang. Sett Contents til Read and write.";
+  if (s === 404) return "Fant ikke repoet. Sjekk navnet, og at nøkkelen har tilgang til det.";
+  return "Synk feilet" + (s ? " (feil " + s + ")" : "") + ". Prøver igjen senere.";
+}
+function cleanEntry(e) {
+  const o = { id: e.id, date: e.date, okt: e.okt, ovelser: e.ovelser || [], notat: e.notat || "", opprettet: e.opprettet || "" };
+  if (e.tittel) o.tittel = e.tittel; if (e.sted) o.sted = e.sted; return o;
+}
+async function markDirty() { changeSeq++; ghState.dirty = true; await kvSet("ghDirty", true); renderBackup(); }
+
+let syncing = null;
+function syncNow() {
+  if (!ghOn() || !ready) return Promise.resolve(null);
+  if (!syncing) syncing = doSync().finally(() => { syncing = null; });
+  return syncing;
+}
+async function doSync() {
+  const seq = changeSeq, delSnap = ghDel.slice();
+  ghState.busy = true; ghState.err = ""; renderBackup();
+  try {
+    for (let attempt = 0; attempt < 3; attempt++) {
+      const remote = await ghGet(GH_JSON);
+      let data = { okter: [], slettet: [], bibliotek: [], bibliotekEndret: "" };
+      if (remote.text && remote.text.trim()) {
+        let p; try { p = JSON.parse(remote.text); } catch (e) { throw Object.assign(new Error("fil"), { kind: "fil" }); }
+        if (!p || !Array.isArray(p.okter)) throw Object.assign(new Error("fil"), { kind: "fil" });
+        data = Object.assign(data, p);
+      }
+      const tomb = new Map((Array.isArray(data.slettet) ? data.slettet : []).filter((t) => t && t.id).map((t) => [t.id, t]));
+      const tombBefore = tomb.size;
+      delSnap.forEach((d) => { if (!tomb.has(d.id)) tomb.set(d.id, { id: d.id, tid: d.tid }); });
+      const byId = new Map();
+      data.okter.forEach((e) => { if (e && e.id && !tomb.has(e.id)) byId.set(e.id, e); });
+      let added = 0;
+      entries.forEach((e) => { if (!tomb.has(e.id) && !byId.has(e.id)) { byId.set(e.id, cleanEntry(e)); added++; } });
+      let bib = Array.isArray(data.bibliotek) ? data.bibliotek.filter((x) => typeof x === "string" && x) : [], bibT = data.bibliotekEndret || "", bibPush = false;
+      if (libChanged && libChanged > bibT) { bib = lib.slice(); bibT = libChanged; bibPush = true; }
+      const merged = Array.from(byId.values()).sort((a, b) => a.date !== b.date ? (a.date < b.date ? -1 : 1) : (a.opprettet < b.opprettet ? -1 : 1));
+      if (!remote.sha || added > 0 || tomb.size !== tombBefore || bibPush) {
+        const out = { app: "treningslogg", versjon: 1, oppdatert: new Date().toISOString(), okter: merged, slettet: Array.from(tomb.values()), bibliotek: bib, bibliotekEndret: bibT };
+        try { await ghPut(GH_JSON, JSON.stringify(out, null, 1), remote.sha, "Treningslogg: " + plural(merged.length, "økt", "økter")); }
+        catch (e) { if (e.status === 409 || e.status === 422) continue; throw e; }
+        try {
+          const csv = "﻿" + [csvLine(CSV_HEAD)].concat(merged.flatMap(entryRows).map(csvLine)).join("\r\n");
+          const c = await ghGet(GH_CSV);
+          if (c.text !== csv && c.text !== csv.slice(1)) await ghPut(GH_CSV, csv, c.sha, "Oppdater CSV");
+        } catch (e) { /* CSV-kopien er en bonus; JSON er det som teller */ }
+      }
+      /* Legg inn det som mangler her, og fjern det som er slettet andre steder */
+      const have = new Set(entries.map((e) => e.id));
+      const toAdd = merged.filter((e) => !have.has(e.id)).map((e) => Object.assign({}, e, { iFil: true }));
+      const toDel = entries.filter((e) => tomb.has(e.id));
+      if (toAdd.length) await dbPut(toAdd);
+      for (const e of toDel) await dbDel(e.id);
+      if (toAdd.length || toDel.length) { entries = entries.filter((e) => !tomb.has(e.id)).concat(toAdd); sortEntries(); }
+      if (!bibPush && bibT && bibT > libChanged && JSON.stringify(bib) !== JSON.stringify(lib)) {
+        lib = bib; libChanged = bibT; await kvSet("bibliotek", lib); await kvSet("bibliotekEndret", libChanged); renderLib();
+      }
+      ghDel = ghDel.filter((d) => !delSnap.some((x) => x.id === d.id)); await kvSet("ghSlett", ghDel);
+      if (changeSeq === seq) { ghState.dirty = false; await kvSet("ghDirty", false); }
+      ghState.last = new Date().toISOString(); await kvSet("ghSist", ghState.last);
+      ghState.remote = merged.length;
+      if (toAdd.length || toDel.length) renderAll();
+      if (changeSeq !== seq) setTimeout(() => syncNow().catch(() => {}), 500);
+      return { pulled: toAdd.length, removed: toDel.length };
+    }
+    throw Object.assign(new Error("konflikt"), { kind: "konflikt" });
+  } catch (e) {
+    ghState.err = ghMessage(e); throw e;
+  } finally { ghState.busy = false; renderBackup(); }
+}
+
+function renderGhCard() {
+  const on = ghOn();
+  $("gh-off").hidden = on; $("gh-on").hidden = !on; $("gh-guide").hidden = on;
+  if (on) {
+    $("gh-info").textContent = "Koblet til " + gh.owner + "/" + gh.repo + ". " +
+      (ghState.busy ? "Synker …" : ghState.err ? ghState.err : ghState.dirty ? "Endringer venter på å bli sendt." : ghState.last ? "Sist synket " + fmtWhen(ghState.last) + (ghState.remote != null ? " · " + plural(ghState.remote, "økt", "økter") + " i repoet." : ".") : "");
+  }
+}
+$("gh-owner").value = gh.owner; $("gh-repo").value = gh.repo || "trening-data";
+$("gh-connect").addEventListener("click", async () => {
+  const st = $("gh-status");
+  const owner = $("gh-owner").value.trim(), repo = $("gh-repo").value.trim(), token = $("gh-token").value.trim();
+  if (!owner || !repo || !token) { say(st, "Fyll inn brukernavn, repo og nøkkel."); return; }
+  if (!ready) { say(st, "Vent litt, appen laster fortsatt."); return; }
+  const btn = $("gh-connect"); btn.disabled = true; say(st, "Kobler til …");
+  const prev = Object.assign({}, gh);
+  gh.owner = owner; gh.repo = repo; gh.token = token;
+  let saved = false;
+  try {
+    const r = await ghFetch("");
+    if (!r.ok) throw httpErr(r);
+    const info = await r.json();
+    if (!info.private) { Object.assign(gh, prev); say(st, "Repoet er offentlig. Gjør det privat først (Settings › Danger Zone › Change visibility), så ingen andre kan se treningsloggen din."); return; }
+    saveGh(); saved = true; $("gh-token").value = "";
+    await markDirty();
+    const res = await syncNow();
+    say(st, res && res.pulled ? "Koblet til. Hentet " + plural(res.pulled, "økt", "økter") + " fra GitHub." : "Koblet til. Loggen er lagret i repoet.");
+  } catch (e) {
+    if (!saved) Object.assign(gh, prev);
+    say(st, saved ? "Koblet til, men første synk feilet: " + ghMessage(e) : ghMessage(e));
+  } finally { btn.disabled = false; renderBackup(); }
+});
+$("gh-sync").addEventListener("click", () => {
+  const st = $("gh-status"); say(st, "");
+  syncNow().then((r) => say(st, r && r.pulled ? "Hentet " + plural(r.pulled, "økt", "økter") + " fra GitHub." : "Synket.")).catch(() => say(st, ghState.err));
+});
+$("gh-disc").addEventListener("click", () => {
+  const b = $("gh-disc");
+  if (!b.classList.contains("confirm")) { b.classList.add("confirm"); b.textContent = "Trykk igjen for å koble fra"; setTimeout(() => { b.classList.remove("confirm"); b.textContent = "Koble fra"; }, 4000); return; }
+  b.classList.remove("confirm"); b.textContent = "Koble fra";
+  gh.token = ""; saveGh(); ghState.err = ""; renderBackup();
+  say($("gh-status"), "Koblet fra. Øktene ligger fortsatt i appen og i repoet.");
+});
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && ghOn()) syncNow().catch(() => {}); });
+window.addEventListener("online", () => { if (ghOn()) syncNow().catch(() => {}); });
+
+/* ---------- Programmet: lagring og redigering ---------- */
+const DAYS = ["Man", "Tir", "Ons", "Tor", "Fre", "Lør", "Søn"], DAYS_LONG = ["Mandag", "Tirsdag", "Onsdag", "Torsdag", "Fredag", "Lørdag", "Søndag"];
+const FIXED = ["annet", "loping", "cardio"];
+const TYPES = [["push", "Push"], ["pull", "Pull"], ["legs", "Bein"], ["other", "Annet"]];
+/* Lager et program-objekt av det appen bruker nå */
+function currentProgram() {
+  return {
+    okter: Object.keys(PLAN).filter((k) => !FIXED.includes(k)).map((k) => ({ key: k, navn: PLAN[k].navn, type: PLAN[k].type, tag: PLAN[k].tag || "", hidden: !!PLAN[k].hidden,
+      ovelser: PLAN[k].ovelser.map((o) => ({ navn: o[0], sr: o[1] || "", kg: o[2] || "", merke: o[3] || "" })) })),
+    order: ORDER.filter((k) => !FIXED.includes(k)),
+    uke: WEEK.map((w) => ({ key: w.key, tittel: w.tittel || "" }))
+  };
+}
+/* Tar i bruk et program-objekt: bygger PLAN, ORDER og WEEK på nytt */
+function applyProgram(p) {
+  if (!p || !Array.isArray(p.okter) || !Array.isArray(p.uke) || p.uke.length !== 7) return false;
+  const np = {};
+  p.okter.forEach((o) => {
+    if (!o || !o.key || FIXED.includes(o.key)) return;
+    np[o.key] = { navn: String(o.navn || "Økt"), type: TYPES.some((t) => t[0] === o.type) ? o.type : "other", tag: String(o.tag || ""), hidden: !!o.hidden,
+      ovelser: (Array.isArray(o.ovelser) ? o.ovelser : []).filter((x) => x && String(x.navn || "").trim()).map((x) => [String(x.navn).trim(), String(x.sr || ""), String(x.kg || ""), String(x.merke || "")]) };
+  });
+  PLAN = Object.assign(np, { loping: PLAN.loping, cardio: PLAN.cardio, annet: PLAN.annet });
+  ORDER = (Array.isArray(p.order) ? p.order : []).filter((k) => np[k] && !np[k].hidden).concat(["loping"]);
+  WEEK = p.uke.map((u, i) => {
+    const key = u && u.key && PLAN[u.key] && !PLAN[u.key].hidden ? u.key : null;
+    const tittel = key === "annet" ? String((u && u.tittel) || "") : "";
+    return { d: DAYS[i], key, tittel, w: !key ? "Hvile" : key === "annet" ? (tittel ? tittel.split(/\s+/)[0].slice(0, 4) + "." : "Annet") : PLAN[key].navn };
+  });
+  return true;
+}
+async function saveProgram(p) {
+  if (!applyProgram(p)) return false;
+  progIsDefault = false; progEndret = new Date().toISOString(); progUnsent = true;
+  await kvSet("program", currentProgram()); await kvSet("programEndret", progEndret); await kvSet("programStandard", false); await kvSet("progUsendt", true);
+  buildOktOptions(); return true;
+}
+
+/* Anbefaling for neste økt: klarte du toppen av rep-spennet på alle arbeidssett, øk vekten */
+function anbefaling(sr, sist) {
+  const m = String(sr || "").match(/×\s*(\d+)(?:\s*[–-]\s*(\d+))?/); if (!m) return "";
+  const topp = +(m[2] || m[1]);
+  const sett = String(sist || "").split(/,\s+/).map((x) => x.trim().match(/^(\d+(?:[.,]\d+)?)\s*x\s*(\d+)/i)).filter(Boolean).map((x) => ({ kg: parseFloat(x[1].replace(",", ".")), reps: +x[2] }));
+  if (!sett.length) return "";
+  const maks = Math.max.apply(null, sett.map((x) => x.kg)), arbeid = sett.filter((x) => x.kg === maks);
+  const kg = (v) => String(Math.round(v * 100) / 100).replace(".", ",") + " kg";
+  if (arbeid.every((x) => x.reps >= topp)) return maks >= 20 ? "prøv " + kg(maks + 2.5) : "klarte " + topp + " reps – prøv neste vekt opp";
+  return kg(maks) + ", mål " + topp + " reps på alle sett";
+}
+
+/* ----- Redigering ----- */
+let editProg = null, editKey = null;
+function startProgEdit() { editProg = JSON.parse(JSON.stringify(currentProgram())); editKey = null; renderProgEdit(); }
+$("prog-edit-btn").addEventListener("click", () => { startProgEdit(); goTab("progedit"); window.scrollTo(0, 0); });
+function peOkt(k) { return editProg.okter.find((o) => o.key === k); }
+function peInput(val, ph, label, onInput) {
+  const i = el("input"); i.type = "text"; i.value = val || ""; i.placeholder = ph || ""; i.autocomplete = "off"; i.setAttribute("aria-label", label);
+  i.addEventListener("input", () => onInput(i.value)); return i;
+}
+function renderProgEdit() {
+  const box = $("progedit"); box.textContent = "";
+  if (!editProg) startProgEdit();
+  if (editKey) { renderOktEdit(box); return; }
+  const head = el("div", "pe-head");
+  const cancel = el("button", "pe-link", "Avbryt"); cancel.type = "button";
+  cancel.addEventListener("click", () => { editProg = null; goTab("program"); });
+  const save = el("button", "pe-link strong", "Lagre"); save.type = "button";
+  save.addEventListener("click", async () => {
+    if (await saveProgram(editProg)) {
+      editProg = null; renderAll(); goTab("program");
+      say($("prog-status"), "Programmet er lagret. Det skrives til iCloud-filen neste gang snarveien kjører.");
+    } else say($("pe-status"), "Noe er galt med programmet. Prøv igjen.");
+  });
+  head.appendChild(cancel); head.appendChild(el("h1", null, "Rediger program")); head.appendChild(save);
+  box.appendChild(head);
+  const st = el("p", "status"); st.id = "pe-status"; st.setAttribute("role", "status"); box.appendChild(st);
+
+  const uke = el("div", "card glass"); uke.appendChild(el("h3", null, "Ukeplan"));
+  const opts = [["", "Hvile"]].concat(editProg.order.filter((k) => peOkt(k) && !peOkt(k).hidden).map((k) => [k, peOkt(k).navn]), [["annet", "Annet (fra biblioteket)"], ["loping", "Løping"]]);
+  editProg.uke.forEach((u, i) => {
+    const lab = el("label", "pe-day"); lab.setAttribute("for", "pe-day-" + i); lab.appendChild(document.createTextNode(DAYS_LONG[i]));
+    const sel = el("select"); sel.id = "pe-day-" + i;
+    opts.forEach((o) => { const op = el("option", null, o[1]); op.value = o[0]; sel.appendChild(op); });
+    sel.value = u.key || "";
+    sel.addEventListener("change", () => { editProg.uke[i] = { key: sel.value || null, tittel: sel.value === "annet" ? (u.tittel || "") : "" }; renderProgEdit(); });
+    lab.appendChild(sel); uke.appendChild(lab);
+    if (u.key === "annet") uke.appendChild(peInput(u.tittel, "Navn på timen, f.eks. HIIT eller gruppetime", "Navn på " + DAYS_LONG[i] + "-timen", (v) => { editProg.uke[i].tittel = v; }));
+  });
+  box.appendChild(uke);
+
+  const ok = el("div", "card glass"); ok.appendChild(el("h3", null, "Økter"));
+  editProg.order.forEach((k) => {
+    const o = peOkt(k); if (!o || o.hidden) return;
+    const b = el("button", "pe-row"); b.type = "button";
+    b.appendChild(el("span", "dot " + o.type)); b.appendChild(el("strong", null, o.navn)); b.appendChild(el("span", "small", plural(o.ovelser.length, "øvelse", "øvelser")));
+    b.appendChild(chevron());
+    b.addEventListener("click", () => { editKey = k; renderProgEdit(); window.scrollTo(0, 0); });
+    ok.appendChild(b);
+  });
+  const add = el("button", "pe-link", "+ Ny økt"); add.type = "button";
+  add.addEventListener("click", () => {
+    const k = "okt-" + uid(); editProg.okter.push({ key: k, navn: "Ny økt", type: "other", tag: "", hidden: false, ovelser: [] }); editProg.order.push(k);
+    editKey = k; renderProgEdit(); window.scrollTo(0, 0);
+  });
+  ok.appendChild(add); box.appendChild(ok);
+  box.appendChild(el("p", "small", "Løping og Annet er faste og kan ikke redigeres her. Endringer lagres først når du trykker Lagre."));
+}
+function renderOktEdit(box) {
+  const o = peOkt(editKey); if (!o) { editKey = null; renderProgEdit(); return; }
+  const head = el("div", "pe-head");
+  const back = el("button", "pe-link", "‹ Program"); back.type = "button";
+  back.addEventListener("click", () => { o.ovelser = o.ovelser.filter((x) => String(x.navn || "").trim()); editKey = null; renderProgEdit(); window.scrollTo(0, 0); });
+  head.appendChild(back); head.appendChild(el("h1", null, o.navn || "Økt")); head.appendChild(el("span", null, ""));
+  box.appendChild(head);
+
+  const info = el("div", "card glass");
+  const r2 = el("div", "row2");
+  const l1 = el("label"); l1.appendChild(document.createTextNode("Navn")); l1.appendChild(peInput(o.navn, "f.eks. Push A", "Navn på økta", (v) => { o.navn = v; })); r2.appendChild(l1);
+  const l2 = el("label"); l2.appendChild(document.createTextNode("Beskrivelse")); l2.appendChild(peInput(o.tag, "f.eks. Tung bryst", "Beskrivelse", (v) => { o.tag = v; })); r2.appendChild(l2);
+  info.appendChild(r2);
+  const lt = el("label"); lt.setAttribute("for", "pe-type"); lt.appendChild(document.createTextNode("Type (farge)"));
+  const ts = el("select"); ts.id = "pe-type"; TYPES.forEach((t) => { const op = el("option", null, t[1]); op.value = t[0]; ts.appendChild(op); }); ts.value = o.type;
+  ts.addEventListener("change", () => { o.type = ts.value; }); lt.appendChild(ts); info.appendChild(lt);
+  box.appendChild(info);
+
+  const list = el("div", "card glass"); list.appendChild(el("h3", null, "Øvelser"));
+  o.ovelser.forEach((x, i) => {
+    const row = el("div", "pe-ex"), f = el("div", "flds");
+    f.appendChild(peInput(x.navn, "Navn på øvelsen", "Øvelse " + (i + 1), (v) => { x.navn = v; }));
+    const r = el("div", "row2");
+    r.appendChild(peInput(x.sr, "Sett × reps, f.eks. 3 × 8–10", "Sett og reps for øvelse " + (i + 1), (v) => { x.sr = v; }));
+    r.appendChild(peInput(x.kg, "Startvekt (valgfri)", "Startvekt for øvelse " + (i + 1), (v) => { x.kg = v; }));
+    f.appendChild(r);
+    f.appendChild(peInput(x.merke, "Merkelapper, skilt med komma, f.eks. Sittende, hantel", "Merkelapp for øvelse " + (i + 1), (v) => { x.merke = v; }));
+    const a = el("div", "acts");
+    const mk = (txt, lbl, fn, cls) => { const b = el("button", cls || null, txt); b.type = "button"; b.setAttribute("aria-label", lbl); b.addEventListener("click", fn); a.appendChild(b); };
+    mk("↑", "Flytt opp", () => { if (i > 0) { o.ovelser.splice(i - 1, 0, o.ovelser.splice(i, 1)[0]); renderProgEdit(); } });
+    mk("↓", "Flytt ned", () => { if (i < o.ovelser.length - 1) { o.ovelser.splice(i + 1, 0, o.ovelser.splice(i, 1)[0]); renderProgEdit(); } });
+    mk("✕", "Fjern øvelse " + (i + 1), () => { o.ovelser.splice(i, 1); renderProgEdit(); }, "del");
+    row.appendChild(f); row.appendChild(a); list.appendChild(row);
+  });
+  const add = el("button", "pe-link", "+ Legg til øvelse"); add.type = "button";
+  add.addEventListener("click", () => { o.ovelser.push({ navn: "", sr: "3 × 8–10", kg: "", merke: "" }); renderProgEdit(); const ins = $("progedit").querySelectorAll(".pe-ex input"); if (ins.length) ins[ins.length - 4].focus(); });
+  list.appendChild(add); box.appendChild(list);
+
+  const del = el("button", "btn-ghost", "Slett økta"); del.type = "button"; del.style.justifySelf = "start";
+  del.addEventListener("click", () => {
+    if (!del.classList.contains("confirm")) { del.classList.add("confirm"); del.textContent = "Trykk igjen for å slette"; setTimeout(() => { del.classList.remove("confirm"); del.textContent = "Slett økta"; }, 4000); return; }
+    /* Økta skjules i stedet for å slettes, så gamle logger fortsatt får riktig navn */
+    o.hidden = true; editProg.order = editProg.order.filter((k) => k !== o.key);
+    editProg.uke = editProg.uke.map((u) => (u.key === o.key ? { key: null, tittel: "" } : u));
+    editKey = null; renderProgEdit();
+  });
+  box.appendChild(del);
+  box.appendChild(el("p", "small", "Gamle logger av denne økta blir liggende i Historikk."));
+}
+
+/* ---------- Reparasjon: økter som ble lagret som «Annet · Pull A» flyttes til riktig økt ---------- */
+async function repairAnnet() {
+  const byName = {}; Object.keys(PLAN).forEach((k) => { if (!FIXED.includes(k)) byName[PLAN[k].navn.toLowerCase()] = k; });
+  const fix = entries.filter((e) => e.okt === "annet" && e.tittel && byName[e.tittel.toLowerCase()]);
+  if (!fix.length) return 0;
+  fix.forEach((e) => { e.okt = byName[e.tittel.toLowerCase()]; delete e.tittel; });
+  await dbPut(fix);
+  return fix.length;
+}
+
+/* ---------- Gjør gamle cardio-økter om til Løping ---------- */
+async function migrateCardio() {
+  const old = entries.filter((e) => e.okt === "cardio"); if (!old.length) return 0;
+  const add = [], now = new Date().toISOString();
+  for (const e of old) {
+    const g = (n) => ((e.ovelser || []).find((o) => o && o.navn === n) || {}).sett || "";
+    const akt = g("Aktivitet"), td = g("Tid eller distanse");
+    const m = td.match(/(\d{1,2}(?::\d{2}){1,2})\s*\/\s*(\d+(?:[.,]\d+)?)/);
+    const sec = m ? parseTid(m[1]) : null, km = m ? parseKm(m[2]) : null;
+    const fix = null;
+    const ute = fix ? fix.ute : !/inne|tredem|indoor|mølle/i.test(akt + " " + (e.notat || ""));
+    const ov = sec && km ? [{ navn: "Tid", sett: fmtTid(sec) }, { navn: "Distanse", sett: fmtKm(km) }, { navn: "Tempo", sett: tempoTxt(sec, km) }] : [];
+    const base = fix ? fix.notat : [akt, e.notat].filter(Boolean).join(". ");
+    const n = { id: uid(), date: e.date, okt: "loping", tittel: ute ? "Ute" : "Inne", ovelser: ov, notat: (ov.length ? base : [base, td].filter(Boolean).join(" · ")).slice(0, 2000), opprettet: e.opprettet || now, iFil: false };
+    if (e.sted) n.sted = e.sted;
+    add.push(n);
+    await dbDel(e.id);
+    if (e.iFil) pendingDel.push({ id: e.id, date: e.date });
+    ghDel.push({ id: e.id, tid: now });
+  }
+  await dbPut(add); await kvSet("slettKo", pendingDel); await kvSet("ghSlett", ghDel);
+  entries = entries.filter((e) => e.okt !== "cardio").concat(add); sortEntries();
+  if (ghOn()) { await markDirty(); syncNow().catch(() => {}); }
+  return old.length;
+}
+
+/* ---------- Oppstart ---------- */
+function renderAll() { renderLib(); renderProgram(); renderTiles(); renderFilter(); renderEntries(); renderBackup(); renderStoreInfo(); if (!exBox.contains(document.activeElement)) renderFields(); }
+
+const standalone = window.navigator.standalone === true || window.matchMedia("(display-mode: standalone)").matches;
+$("safari-banner").hidden = standalone;
+let startTab = location.hash.slice(1);
+if (!startTab) { try { startTab = localStorage.getItem("tl-fane") || ""; } catch (e) {} if (startTab) history.replaceState(null, "", "#" + startTab); }
+showTab(startTab);
+renderProgram(); renderFields(); renderLib(); renderHint();
+fSave.disabled = true;
+
+(async () => {
+  try {
+    idb = await openDb();
+    const [all, l, d, h, s, gd, gs, gx, le, bu, pg, pe, pstd, pu] = await Promise.all([dbAll(), kvGet("bibliotek"), kvGet("slettKo"), kvGet("header"), kvGet("sistSendt"), kvGet("ghDirty"), kvGet("ghSist"), kvGet("ghSlett"), kvGet("bibliotekEndret"), kvGet("bibUsendt"), kvGet("program"), kvGet("programEndret"), kvGet("programStandard"), kvGet("progUsendt")]);
+    ghState.dirty = !!gd; ghState.last = gs || ""; ghDel = Array.isArray(gx) ? gx : []; libChanged = le || ""; libUnsent = !!bu;
+    if (pg && applyProgram(pg)) { progEndret = pe || ""; progIsDefault = pstd !== false; progUnsent = !!pu; }
+    else { await kvSet("program", currentProgram()); await kvSet("programStandard", true); }
+    buildOktOptions();
+    entries = Array.isArray(all) ? all : []; sortEntries();
+    lib = Array.isArray(l) ? l.filter((x) => typeof x === "string" && x) : [];
+    pendingDel = Array.isArray(d) ? d : []; headerSent = !!h; lastSent = s || "";
+    ready = true; fSave.disabled = false;
+    renderAll(); renderLib();
+    const rep = await repairAnnet(); if (rep) { renderAll(); say(histStatus, plural(rep, "økt", "økter") + " er flyttet tilbake til riktig økt i programmet."); }
+    const mig = await migrateCardio();
+    if (mig) { renderAll(); say(histStatus, plural(mig, "cardio-økt", "cardio-økter") + " er gjort om til Løping. Trykk «Send til fil» for å oppdatere iCloud-filen."); }
+    draftOn = true;
+    if (restoreDraft()) { renderLib(); }
+    if (entries.length) requestPersist();
+    if (ghOn()) syncNow().catch(() => {});
+  } catch (e) {
+    say(histStatus, "Lagringen på telefonen kunne ikke åpnes. Last appen på nytt.");
+    say(fStatus, "Lagringen på telefonen kunne ikke åpnes. Last appen på nytt.");
+  }
+})();
+
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+</script>
 </body>
 </html>
