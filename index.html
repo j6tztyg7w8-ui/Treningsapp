@@ -1225,6 +1225,19 @@ async function importRows(rows) {
     if (navn && sett && !g.ovelser.some((o) => o.navn === navn && o.sett === sett)) g.ovelser.push({ navn, sett });
     const note = get(r, "notat"); if (note && !g.notat) g.notat = note;
   });
+  /* Programmet tas i bruk FØR øktene leses, så øktnavn som «Pull A» kjennes igjen */
+  let progMsg = "";
+  /* Programmet: nyeste versjon i filen brukes hvis den er nyere enn det appen har */
+  progSnaps.sort((a, b) => (a.ts < b.ts ? -1 : 1));
+  const ps = progSnaps[progSnaps.length - 1];
+  if (ps && (progIsDefault || ps.ts > progEndret)) {
+    let pj = null; try { pj = JSON.parse(ps.json); } catch (e) {}
+    if (pj && applyProgram(pj)) {
+      progIsDefault = false; progEndret = ps.ts; progUnsent = false;
+      await kvSet("program", pj); await kvSet("programEndret", progEndret); await kvSet("programStandard", false); await kvSet("progUsendt", false);
+      buildOktOptions(); progMsg = " Programmet ditt er hentet.";
+    }
+  }
   const haveIds = new Set(entries.map((e) => e.id)), haveSig = new Set(entries.map(signature));
   const fresh = []; let skipped = 0;
   groups.forEach((g) => {
@@ -1252,20 +1265,9 @@ async function importRows(rows) {
       renderLib(); if (fOkt.value === "annet") renderAnnet();
     }
   }
-  let libMsg = libAdded ? " " + plural(libAdded, "øvelse", "øvelser") + " lagt til i biblioteket." : "";
-  /* Programmet: nyeste versjon i filen brukes hvis den er nyere enn det appen har */
-  progSnaps.sort((a, b) => (a.ts < b.ts ? -1 : 1));
-  const ps = progSnaps[progSnaps.length - 1];
-  if (ps && (progIsDefault || ps.ts > progEndret)) {
-    let pj = null; try { pj = JSON.parse(ps.json); } catch (e) {}
-    if (pj && applyProgram(pj)) {
-      progIsDefault = false; progEndret = ps.ts; progUnsent = false;
-      await kvSet("program", pj); await kvSet("programEndret", progEndret); await kvSet("programStandard", false); await kvSet("progUsendt", false);
-      buildOktOptions(); renderAll(); libMsg += " Programmet ditt er hentet.";
-    }
-  }
+  let libMsg = progMsg + (libAdded ? " " + plural(libAdded, "øvelse", "øvelser") + " lagt til i biblioteket." : "");
   if (fresh.length) {
-    await dbPut(fresh); entries = entries.concat(fresh); sortEntries(); await migrateCardio(); renderAll(); requestPersist();
+    await dbPut(fresh); entries = entries.concat(fresh); sortEntries(); await migrateCardio(); await repairAnnet(); renderAll(); requestPersist();
     if (ghOn()) { await markDirty(); syncNow().catch(() => {}); }
   }
   if (!fresh.length) return (groups.size ? "Ingen nye økter. Alle " + plural(skipped, "økt", "økter") + " i filen finnes allerede i appen." : "Fant ingen økter i filen.") + libMsg;
@@ -1666,6 +1668,16 @@ function renderOktEdit(box) {
   box.appendChild(el("p", "small", "Gamle logger av denne økta blir liggende i Historikk."));
 }
 
+/* ---------- Reparasjon: økter som ble lagret som «Annet · Pull A» flyttes til riktig økt ---------- */
+async function repairAnnet() {
+  const byName = {}; Object.keys(PLAN).forEach((k) => { if (!FIXED.includes(k)) byName[PLAN[k].navn.toLowerCase()] = k; });
+  const fix = entries.filter((e) => e.okt === "annet" && e.tittel && byName[e.tittel.toLowerCase()]);
+  if (!fix.length) return 0;
+  fix.forEach((e) => { e.okt = byName[e.tittel.toLowerCase()]; delete e.tittel; });
+  await dbPut(fix);
+  return fix.length;
+}
+
 /* ---------- Gjør gamle cardio-økter om til Løping ---------- */
 async function migrateCardio() {
   const old = entries.filter((e) => e.okt === "cardio"); if (!old.length) return 0;
@@ -1716,6 +1728,7 @@ fSave.disabled = true;
     pendingDel = Array.isArray(d) ? d : []; headerSent = !!h; lastSent = s || "";
     ready = true; fSave.disabled = false;
     renderAll(); renderLib();
+    const rep = await repairAnnet(); if (rep) { renderAll(); say(histStatus, plural(rep, "økt", "økter") + " er flyttet tilbake til riktig økt i programmet."); }
     const mig = await migrateCardio();
     if (mig) { renderAll(); say(histStatus, plural(mig, "cardio-økt", "cardio-økter") + " er gjort om til Løping. Trykk «Send til fil» for å oppdatere iCloud-filen."); }
     draftOn = true;
