@@ -39,13 +39,14 @@ async function ryddGithub() {
 }
 
 /* ---------- Oppstart ---------- */
-function renderAll() { renderLib(); renderProgram(); renderTiles(); renderFilter(); renderEntries(); renderBackup(); renderStoreInfo(); if (!exBox.contains(document.activeElement)) renderFields(); }
+function renderAll() { renderLib(); renderProgram(); renderTiles(); renderFilter(); renderEntries(); renderBackup(); renderStoreInfo(); renderNaring(); if (!exBox.contains(document.activeElement)) renderFields(); }
 
 const standalone = window.navigator.standalone === true || window.matchMedia("(display-mode: standalone)").matches;
 $("safari-banner").hidden = standalone;
 let startTab = location.hash.slice(1);
 if (!startTab) { try { startTab = localStorage.getItem("tl-fane") || ""; } catch (e) {} if (startTab) history.replaceState(null, "", "#" + startTab); }
 showTab(startTab);
+try { if (localStorage.getItem("tl-histdel") === "naring") visHistDel("naring"); } catch (e) {}
 renderProgram(); renderFields(); renderLib(); renderHint();
 fSave.disabled = true;
 
@@ -54,7 +55,8 @@ fSave.disabled = true;
     idb = await openDb();
     await ryddGithub();
     await loadMeta();
-    const [all, l, pg] = await Promise.all([dbAll(), kvGet("bibliotek"), kvGet("program")]);
+    const [all, l, pg, ml] = await Promise.all([dbAll(), kvGet("bibliotek"), kvGet("program"), kvGet("matlogg")]);
+    matlogg = Array.isArray(ml) ? ml : [];
     /* Første gang (eller hvis det lagrede programmet er ødelagt) brukes startprogrammet */
     if (!applyProgram(pg)) { await kvSet("program", currentProgram()); await setMeta({ programStandard: true }); }
     buildOktOptions();

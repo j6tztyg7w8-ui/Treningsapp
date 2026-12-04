@@ -24,6 +24,8 @@ let WEEK = [
   { d: "Man", key: "push", w: "Push" }, { d: "Tir", key: null, w: "Hvile" }, { d: "Ons", key: "pull", w: "Pull" },
   { d: "Tor", key: null, w: "Hvile" }, { d: "Fre", key: "bein", w: "Bein" }, { d: "Lør", key: "loping", w: "Løping" }, { d: "Søn", key: null, w: "Hvile" }
 ];
+/* Mål for næring. Brukes til du setter egne under Historikk › Næring › Endre mål. */
+let MAL = { kcal: 2500, protein: 120, karbo: 300, fett: 70, fiber: 30 };
 const SUGGEST = ["Markløft", "Knebøy", "Rumensk markløft", "Utfall", "Pull-ups", "Dips", "Kettlebell swing", "Farmers walk", "Push-ups", "Planke", "Arnold press", "Kabelflyes", "Goblet squat", "Step-ups"];
 const CSV_HEAD = ["ID", "Dato", "Økt", "Navn på økt", "Sted", "Øvelse", "Sett", "Notat", "Lagret"];
 const XLSX_URL = "https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js";
@@ -138,7 +140,8 @@ const meta = {
   bibUsendt: false,       /* biblioteket er endret siden sist det ble sendt */
   programEndret: "",      /* når programmet sist ble endret */
   programStandard: true,  /* programmet er fortsatt startprogrammet */
-  progUsendt: false       /* programmet er endret siden sist det ble sendt */
+  progUsendt: false,      /* programmet er endret siden sist det ble sendt */
+  matHentet: ""           /* når matloggen sist ble hentet */
 };
 /* Leser verdiene. En verdi av feil type (f.eks. ødelagt) ignoreres, og standardverdien beholdes. */
 async function loadMeta() {
@@ -151,8 +154,8 @@ async function loadMeta() {
 async function setMeta(changes) { for (const k of Object.keys(changes)) { meta[k] = changes[k]; await kvSet(k, changes[k]); } }
 let ready = false, saving = false, oktTouched = false, filter = "";
 let annetRows = [{ navn: "", sett: "" }], annetTittel = "";
-const settings = { snarvei: "Treningslogg", hent: "Treningslogg hent", auto: true };
-try { const s = JSON.parse(localStorage.getItem("tl-innst") || "{}"); if (typeof s.snarvei === "string") settings.snarvei = s.snarvei; if (typeof s.hent === "string") settings.hent = s.hent; if (typeof s.auto === "boolean") settings.auto = s.auto; } catch (e) {}
+const settings = { snarvei: "Treningslogg", hent: "Treningslogg hent", mat: "Matlogg hent", auto: true };
+try { const s = JSON.parse(localStorage.getItem("tl-innst") || "{}"); if (typeof s.snarvei === "string") settings.snarvei = s.snarvei; if (typeof s.hent === "string") settings.hent = s.hent; if (typeof s.mat === "string") settings.mat = s.mat; if (typeof s.auto === "boolean") settings.auto = s.auto; } catch (e) {}
 function saveSettings() { try { localStorage.setItem("tl-innst", JSON.stringify(settings)); } catch (e) {} }
 
 /* Eldste først. Bruk (a, b) => byDate(b, a) for nyeste først. */

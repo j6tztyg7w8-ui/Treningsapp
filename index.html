@@ -58,7 +58,12 @@
 
 <!-- HISTORIKK -->
 <section class="panel" id="tab-historikk" aria-labelledby="h-hist" hidden>
-  <header><h1 id="h-hist">Historikk</h1><p class="sub">Alle økter, nyeste først</p></header>
+  <header><h1 id="h-hist">Historikk</h1></header>
+  <div class="seg" role="tablist" aria-label="Historikk">
+    <button type="button" role="tab" id="hs-trening" aria-selected="true" aria-controls="hist-trening">Trening</button>
+    <button type="button" role="tab" id="hs-naring" aria-selected="false" aria-controls="naring-del">Næring</button>
+  </div>
+  <div id="hist-trening" class="panel" role="tabpanel" aria-labelledby="hs-trening">
   <div class="tiles" id="tiles"></div>
   <div class="card glass" id="backup-hist"></div>
   <div class="filterbar">
@@ -68,6 +73,12 @@
   <strong id="filter-title" style="font-size:15px">Alle økter</strong>
   <p class="status" id="hist-status" role="status"></p>
   <div id="entries" class="panel" style="gap:10px"></div>
+  </div>
+  <div id="naring-del" class="panel" role="tabpanel" aria-labelledby="hs-naring" hidden>
+    <p class="status" id="naring-status" role="status"></p>
+    <div id="naring" class="panel"></div>
+  </div>
+  <input type="file" id="mat-file" accept=".json,application/json,text/plain" hidden>
 </section>
 
 <!-- ØVELSER -->
@@ -184,6 +195,7 @@
 <script src="program.js"></script>
 <script src="logg.js"></script>
 <script src="historikk.js"></script>
+<script src="naring.js"></script>
 <script src="lagring.js"></script>
 <script src="bibliotek.js"></script>
 <script src="start.js"></script>

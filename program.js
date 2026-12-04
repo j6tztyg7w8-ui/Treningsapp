@@ -62,7 +62,8 @@ function currentProgram() {
     okter: Object.keys(PLAN).filter((k) => !FIXED.includes(k)).map((k) => ({ key: k, navn: PLAN[k].navn, type: PLAN[k].type, tag: PLAN[k].tag || "", hidden: !!PLAN[k].hidden,
       ovelser: PLAN[k].ovelser.map((o) => ({ navn: o.navn, sr: o.sr || "", kg: o.kg || "", merke: o.merke || "" })) })),
     order: ORDER.filter((k) => !FIXED.includes(k)),
-    uke: WEEK.map((w) => ({ key: w.key, tittel: w.tittel || "" }))
+    uke: WEEK.map((w) => ({ key: w.key, tittel: w.tittel || "" })),
+    mal: Object.assign({}, MAL)   /* målene for næring følger med programmet */
   };
 }
 /* Tar i bruk et program-objekt: bygger PLAN, ORDER og WEEK på nytt */
@@ -74,6 +75,8 @@ function applyProgram(p) {
     np[o.key] = { navn: String(o.navn || "Økt"), type: TYPES.some((t) => t[0] === o.type) ? o.type : "other", tag: String(o.tag || ""), hidden: !!o.hidden,
       ovelser: (Array.isArray(o.ovelser) ? o.ovelser : []).filter((x) => x && String(x.navn || "").trim()).map((x) => ({ navn: String(x.navn).trim(), sr: String(x.sr || ""), kg: String(x.kg || ""), merke: String(x.merke || "") })) };
   });
+  /* Målene for næring: bare gyldige tall over 0 tas i bruk */
+  if (p.mal && typeof p.mal === "object") Object.keys(MAL).forEach((k) => { const v = Number(p.mal[k]); if (v > 0) MAL[k] = v; });
   PLAN = Object.assign(np, { loping: PLAN.loping, annet: PLAN.annet });
   ORDER = (Array.isArray(p.order) ? p.order : []).filter((k) => np[k] && !np[k].hidden).concat(["loping"]);
   WEEK = p.uke.map((u, i) => {
