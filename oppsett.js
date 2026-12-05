@@ -25,7 +25,7 @@ let WEEK = [
   { d: "Tor", key: null, w: "Hvile" }, { d: "Fre", key: "bein", w: "Bein" }, { d: "Lør", key: "loping", w: "Løping" }, { d: "Søn", key: null, w: "Hvile" }
 ];
 /* Mål for næring. Brukes til du setter egne under Historikk › Næring › Endre mål. */
-let MAL = { kcal: 2500, protein: 120, karbo: 300, fett: 70, fiber: 30 };
+let MAL = { kcal: 2500, protein: 120, karbo: 300, fett: 70, mettet: 28, fiber: 30 };
 const SUGGEST = ["Markløft", "Knebøy", "Rumensk markløft", "Utfall", "Pull-ups", "Dips", "Kettlebell swing", "Farmers walk", "Push-ups", "Planke", "Arnold press", "Kabelflyes", "Goblet squat", "Step-ups"];
 const CSV_HEAD = ["ID", "Dato", "Økt", "Navn på økt", "Sted", "Øvelse", "Sett", "Notat", "Lagret"];
 const XLSX_URL = "https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js";

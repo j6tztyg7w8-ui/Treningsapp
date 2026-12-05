@@ -1,5 +1,5 @@
 /* Gjør at appen åpner uten nett. Henter alltid nyeste versjon når du er på nett. */
-const CACHE = "treningslogg-v20"; /* Øk tallet hver gang du laster opp nye filer */
+const CACHE = "treningslogg-v21"; /* Øk tallet hver gang du laster opp nye filer */
 const FILES = ["./", "./index.html", "./style.css", "./manifest.json", "./icon.png",
   "./oppsett.js", "./program.js", "./logg.js", "./historikk.js", "./naring.js", "./lagring.js", "./bibliotek.js", "./start.js"];
 

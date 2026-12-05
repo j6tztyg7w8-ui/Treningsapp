@@ -229,3 +229,14 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-
 .n-dot { width: 7px; height: 7px; border-radius: 50%; border: 1.5px solid var(--muted); }
 .n-dot.on { background: var(--accent); border-color: var(--accent); }
 .n-malgrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+/* Mettet fett: rykket inn under fett, oransje når du er over taket */
+.n-mettet { --n: #a16207; }
+@media (prefers-color-scheme: dark) { .n-mettet { --n: #fcd34d; } }
+.n-sub { border-top: 0; padding-top: 0; padding-left: 18px; }
+.n-sub .n-name::before { display: none; }
+.n-sub .n-name { font-weight: 500; }
+.n-over { --n: #ea580c; }
+.n-over .n-val, .n-over .small { color: #c2410c; }
+@media (prefers-color-scheme: dark) { .n-over { --n: #fb923c; } .n-over .n-val, .n-over .small { color: #fdba74; } }
+.n-barv.over { background: #ea580c; }
+.n-mangler { margin-top: 0; }
