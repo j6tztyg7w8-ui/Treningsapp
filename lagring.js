@@ -247,7 +247,7 @@ async function importRows(rows) {
   const ps = progSnaps.sort((a, b) => cmp(a.ts, b.ts)).pop();
   if (ps && (meta.programStandard || ps.ts > meta.programEndret)) {
     let pj = null; try { pj = JSON.parse(ps.json); } catch (e) {}
-    if (await useProgram(pj, ps.ts, false)) progMsg = " Programmet ditt er hentet.";
+    if (await useProgram(pj, ps.ts, true)) progMsg = " Programmet ditt er hentet.";
   }
   const haveIds = new Set(entries.map((e) => e.id)), haveSig = new Set(entries.map(signature));
   const fresh = []; let skipped = 0;
