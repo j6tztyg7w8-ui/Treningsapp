@@ -3,15 +3,23 @@
 
 /* ---------- Historikk ---------- */
 const histStatus = $("hist-status"), list = $("entries");
+let sok = ""; /* teksten i søkefeltet, med små bokstaver */
 function exerciseNames() {
   const count = {};
   entries.forEach((e) => { if (e.okt !== "loping") (e.ovelser || []).forEach((o) => { if (o && o.navn && o.sett) count[o.navn] = (count[o.navn] || 0) + 1; }); });
-  return Object.keys(count).sort((a, b) => count[b] - count[a] || a.localeCompare(b, "nb"));
+  return Object.keys(count);
+}
+/* Alt i en økt som det kan søkes i: navn, dato, sted, notat, øvelser og sett */
+function searchText(e) {
+  return [entryTitle(e), e.date, fmtDate(e.date), e.sted, e.notat].concat((e.ovelser || []).map((o) => o && o.navn + " " + o.sett)).join(" ").toLowerCase();
 }
 function filtered() {
-  if (!filter) return entries;
-  if (filter === "Løping") return entries.filter((e) => e.okt === "loping");
-  return entries.filter((e) => (e.ovelser || []).some((o) => o && o.navn === filter && o.sett));
+  let rows = entries;
+  if (filter === "Løping") rows = rows.filter((e) => e.okt === "loping");
+  else if (filter) rows = rows.filter((e) => (e.ovelser || []).some((o) => o && o.navn === filter && o.sett));
+  /* Alle ordene i søket må finnes i økta, i hvilken som helst rekkefølge */
+  if (sok) { const ord = sok.split(/\s+/); rows = rows.filter((e) => { const t = searchText(e); return ord.every((w) => t.includes(w)); }); }
+  return rows;
 }
 function renderTiles() {
   const tiles = $("tiles"); tiles.textContent = "";
@@ -22,18 +30,21 @@ function renderTiles() {
 }
 function renderFilter() {
   const box = $("filter-chips"); box.textContent = "";
-  const names = exerciseNames(); if (entries.some((e) => e.okt === "loping")) names.unshift("Løping");
+  const names = exerciseNames(); if (entries.some((e) => e.okt === "loping")) names.push("Løping");
+  names.sort((a, b) => a.localeCompare(b, "nb"));
   if (filter && !names.includes(filter)) filter = "";
+  /* «Alle» først, så alfabetisk. Trykk på filteret som er på, skrur det av igjen. */
   [""].concat(names).forEach((n) => {
-    const b = btn("fchip", n || "Alle", () => { filter = n; renderFilter(); renderEntries(); });
+    const b = btn("fchip", n || "Alle", () => { filter = n === filter ? "" : n; renderFilter(); renderEntries(); });
     b.setAttribute("aria-pressed", String(n === filter)); box.appendChild(b);
   });
 }
 function renderEntries() {
   list.textContent = "";
   const rows = filtered();
-  $("filter-title").textContent = filter ? filter + " · " + plural(rows.length, "økt", "økter") : "Alle økter";
-  if (!rows.length) { list.appendChild(el("p", "small", entries.length ? "Ingen økter med denne øvelsen." : "Ingen økter logget ennå. Den første du lagrer, dukker opp her.")); return; }
+  const hva = [filter, sok && "«" + $("hist-sok").value.trim() + "»"].filter(Boolean).join(" · ");
+  $("filter-title").textContent = hva ? hva + " · " + plural(rows.length, "økt", "økter") : "Alle økter";
+  if (!rows.length) { list.appendChild(el("p", "small", !entries.length ? "Ingen økter logget ennå. Den første du lagrer, dukker opp her." : sok ? "Fant ingen økter som passer med søket." : "Ingen økter med denne øvelsen.")); return; }
   rows.forEach((e) => {
     const card = el("article", "entry glass " + planOf(e.okt).type), head = el("div", "entry-head");
     const navn = entryTitle(e) + " " + fmtDate(e.date);
@@ -56,3 +67,6 @@ function renderEntries() {
     list.appendChild(card);
   });
 }
+$("hist-sok").addEventListener("input", () => { sok = $("hist-sok").value.trim().toLowerCase(); renderEntries(); });
+/* Søk på tastaturet lukker tastaturet, så listen synes */
+$("hist-sok").addEventListener("keydown", (ev) => { if (ev.key === "Enter") ev.target.blur(); });

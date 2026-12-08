@@ -50,7 +50,7 @@
 /* ===================================================================== */
 
 * { box-sizing: border-box; }
-html { -webkit-text-size-adjust: 100%; }
+html { -webkit-text-size-adjust: 100%; touch-action: manipulation; } /* manipulation: ingen zoom ved dobbelttrykk, men knipezoom virker */
 body { margin: 0; min-height: 100vh; background: var(--base); color: var(--ink); font-family: var(--font); font-size: 16px; line-height: 1.45; }
 /* Uskarp stripe bak klokka og batteriet. Teksten der er alltid hvit, så stripen er litt mørk også i lys modus. */
 .statusblur { position: fixed; top: 0; left: 0; right: 0; height: env(safe-area-inset-top); z-index: 20; pointer-events: none; background: var(--status-tint); -webkit-backdrop-filter: blur(16px) saturate(160%); backdrop-filter: blur(16px) saturate(160%); }
@@ -114,7 +114,8 @@ details[open] .chev { transform: rotate(90deg); }
 /* Skjema */
 label { display: grid; gap: 4px; font-size: 13px; font-weight: 600; color: var(--muted); min-width: 0; }
 input, select, textarea, button { font: inherit; color: var(--ink); }
-input[type="text"], input[type="date"], select, textarea { width: 100%; min-width: 0; padding: 11px 12px; border-radius: 14px; border: 1px solid var(--field-border); background: var(--field); font-size: 16px; font-weight: 500; }
+input[type="text"], input[type="search"], input[type="date"], select, textarea { width: 100%; min-width: 0; padding: 11px 12px; border-radius: 14px; border: 1px solid var(--field-border); background: var(--field); font-size: 16px; font-weight: 500; }
+input[type="search"] { -webkit-appearance: none; appearance: none; }
 input[type="date"] { -webkit-appearance: none; appearance: none; display: block; min-height: 46px; text-align: left; }
 select { -webkit-appearance: none; appearance: none; background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50%), linear-gradient(135deg, var(--muted) 50%, transparent 50%); background-position: calc(100% - 18px) 50%, calc(100% - 13px) 50%; background-size: 5px 5px; background-repeat: no-repeat; padding-right: 32px; }
 textarea { min-height: 70px; resize: vertical; }
